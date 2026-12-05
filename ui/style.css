@@ -30,3 +30,9 @@ button,select{background:#fff;color:#111;border:1px solid #bcbcbc;border-radius:
 .chapter-title{font-weight:700;font-size:.85rem;letter-spacing:.02em}
 .hero-intro{font-size:.82rem;line-height:1.4}
 .choice-note{display:block;margin:.35rem 0 .8rem;line-height:1.4}
+
+/* Keep every story scene on the same left edge as the pavilion panel. */
+#game > .campaign-panel.story-scene { display:block; width:100%; max-width:none !important; margin:0 !important; padding:20px !important; text-align:left; }
+#game > .story-scene > :is(p,h2,h3,section,div) { margin-left:0; margin-right:0; max-width:76ch; text-align:left; }
+#game > .story-scene .story-handover, #game > .story-scene .scene-recap { padding-left:0; border-left:0; }
+@media(max-width:600px){#game > .campaign-panel.story-scene{padding:12px !important;}}
