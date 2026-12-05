@@ -18,7 +18,7 @@ export function choreographyPlan(before,events,after){
    active.cells=[...new Set([...(e.cells??[]),...active.hits.map(h=>h.position)].filter(Number.isInteger))];beats.push(active);active=null;continue;
   }
   if(movement.has(e.type)){moveEvent(e,active?.moves??beats);continue;}
-  if(active&&['damage','block'].includes(e.type)){active.hits.push({...e,position:positions.get(e.target)});continue;}
+  if(['damage','block'].includes(e.type)){const hit={...e,position:positions.get(e.target),event:e};if(active)active.hits.push(hit);else beats.push({type:'impact',hit});continue;}
   if(e.type==='special'&&!active)beats.push({type:'technique',id:'player',tile:'innate:'+e.hero,position:positions.get('player'),facing:e.direction,moves:[],hits:[],cells:[]});
  }
  // Direct position assignments (phase, toss, special, boss movement) need not emit individual moves.
@@ -26,42 +26,53 @@ export function choreographyPlan(before,events,after){
  return beats;
 }
 function chinese(beat){if(beat.tile.startsWith('innate:'))return innate[beat.tile.slice(7)]??'绝学';return chineseTechniques[beat.tile]??(beat.mechanic==='pull'?'牵引':beat.mechanic==='push'?'气劲':beat.target?.includes('nearest')?'远击':'出招');}
-export function playChoreography(field,before,events,after){
+export function playChoreography(field,before,events,after,onImpact){
  if(!field||!events?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return 0;
  const beats=choreographyPlan(before,events,after);if(!beats.length)return 0;
  const cells=[...field.querySelectorAll('.cell')],rect=field.getBoundingClientRect(),box=cells.map(c=>c.getBoundingClientRect()),actors=new Map([...field.querySelectorAll('[data-actor]')].map(a=>[a.dataset.actor,a.querySelector('button[data-info]')]));
  if(!box.length)return 0;
  const center=x=>box[x]?box[x].left-rect.left+box[x].width/2:0;
  const baseline=new Map(before.map(a=>[a.id,a.position]));
- const offsets=new Map(),tracks=new Map();
+ const offsets=new Map(),tracks=new Map(),handled=new Set();
  const layer=document.createElement('div');layer.className='choreo-layer';layer.setAttribute('aria-hidden','true');field.append(layer);
  const ground=box[0].bottom-rect.top-(field.querySelector('.floor')?.getBoundingClientRect().height??18)-35;
  let clock=0;
- const scale=Math.min(1,1350/Math.max(1,beats.reduce((n,b)=>n+(b.type==='technique'?240+b.moves.length*55:90),0)));
+ const scale=Math.min(1,1350/Math.max(1,beats.reduce((n,b)=>n+(b.type==='technique'?310+b.moves.length*55:90),0)));
  const mark=(className,x,y,delay,duration,txt)=>{const el=document.createElement('span');el.className=className;el.style.left=x+'px';el.style.top=y+'px';el.textContent=txt??'';layer.append(el);return {el,delay,duration};};
  const animate=(el,frames,delay,duration)=>el.animate(frames,{delay,duration,fill:'both',easing:'linear'});
- function move(b,at){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];track.push({time:at,x:from,y:0},{time:at+duration*.5,x:(from+to)/2,y:b.kind==='swap'?-12:0},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);return duration;}
- function effect(b,at){
+ function move(b,at,light=false){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];track.push({time:at,x:from,y:0},{time:at+duration*.5,x:(from+to)/2,y:b.kind==='swap'?-12:0},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
+ if(light){const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top,at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';el.append(sprite.cloneNode(true));animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
+ return duration;}
+ function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,380,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,380);const target=actors.get(h.target)?.querySelector('.sprite');target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});onImpact?.(h.event,at);}
+ function effect(b,at,moveTime){
   const x=center(b.position),y=ground-30,actor=actors.get(b.id);
   const bubble=mark('choreo-callout',x,y-50,at,220*scale,chinese(b));
   animate(bubble.el,[{opacity:0,transform:'translate(-50%,-100%) scale(.85)'},{opacity:1,transform:'translate(-50%,-100%) scale(1)'},{opacity:1},{opacity:0}],at,Math.max(150,230*scale));
   const targets=b.cells.length?b.cells:[clamp(b.position+(b.facing??1),0,box.length-1)];
   const kind=b.mechanic==='pull'?'chain':projectile.has(b.tile)?'projectile':qi.has(b.tile)||b.mechanic==='push'?'qi':b.mechanic==='damage'&&targets.some(t=>Math.abs(t-b.position)>2)?'projectile':'slash';
   for(const t of targets){if(t===b.position||!box[t])continue;const dx=center(t)-x;
-   if(kind==='chain'){const {el}=mark('choreo-chain',Math.min(x,center(t)),y,at,180*scale);el.style.width=Math.abs(dx)+'px';animate(el,[{opacity:0,transform:'scaleX(.05)'},{opacity:1,transform:'scaleX(1)'},{opacity:1},{opacity:0,transform:'scaleX(.05)'}],at+35*scale,Math.max(110,200*scale));el.style.transformOrigin=dx>0?'left':'right';}
-   else if(kind==='projectile'){const {el}=mark('choreo-projectile',x,y,at,160*scale);animate(el,[{opacity:0,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX('+dx+'px)'},{opacity:0,transform:'translateX('+dx+'px)'}],at+25*scale,Math.max(100,175*scale));}
-   else if(kind==='qi'){const {el}=mark('choreo-qi',x,y,at,180*scale);animate(el,[{opacity:0,transform:'translateX(0) scale(.3)'},{opacity:.9,transform:'translateX('+dx*.4+'px) scale(.8)'},{opacity:.8,transform:'translateX('+dx+'px) scale(1.2)'},{opacity:0,transform:'translateX('+dx+'px) scale(1.6)'}],at+20*scale,Math.max(120,210*scale));}
+   if(kind==='chain'){const {el}=mark('choreo-chain',Math.min(x,center(t)),y,at,180*scale);el.style.width=Math.abs(dx)+'px';const end=b.moves.filter(m=>m.from===t||m.id===b.hits.find(h=>h.position===t)?.target).at(-1)?.to??t;const ratio=Math.abs(center(end)-x)/Math.abs(dx);const stretch=140*scale, retract=Math.max(80,moveTime);el.style.transformOrigin=dx>0?'left':'right';animate(el,[{opacity:0,transform:'scaleX(.05)',offset:0},{opacity:1,transform:'scaleX(1)',offset:stretch/(stretch+retract)},{opacity:1,transform:'scaleX('+ratio+')',offset:.98},{opacity:0,transform:'scaleX('+ratio+')',offset:1}],at+20*scale,stretch+retract);}
+   else if(kind==='projectile'){const {el}=mark('choreo-projectile',x,y,at,160*scale);if(['meteor_hammer','chakram'].includes(b.tile)){el.classList.add('choreo-flying-sword');el.innerHTML='<svg viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#111" stroke-width="1.4"/></svg>';el.style.setProperty('--direction',dx<0?-1:1);}animate(el,[{opacity:0,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX('+dx+'px)'},{opacity:0,transform:'translateX('+dx+'px)'}],at+25*scale,Math.max(100,175*scale));}
+   else if(kind==='qi'){const {el}=mark('choreo-qi',x,y,at,180*scale);el.classList.add(['lightning','blazing_suisei','earth_impale'].includes(b.tile)?'qi-sword':['ki_push','tanegashima','dragon_punch','scar_strike'].includes(b.tile)?'qi-palm':'qi-seal');animate(el,[{opacity:0,transform:'translateX(0) scale(.3)'},{opacity:.9,transform:'translateX('+dx*.4+'px) scale(.8)'},{opacity:.8,transform:'translateX('+dx+'px) scale(1.2)'},{opacity:0,transform:'translateX('+dx+'px) scale(1.6)'}],at+20*scale,Math.max(120,210*scale));}
    else if(!['dash','teleport','phase','trap','thorns','swap_toss'].includes(b.mechanic)){const {el}=mark('choreo-cut',center(t),y,at,130*scale);animate(el,[{opacity:0,transform:'rotate(-35deg) scale(.3)'},{opacity:1,transform:'rotate(-20deg) scale(1)'},{opacity:0,transform:'rotate(15deg) scale(1.3)'}],at+45*scale,Math.max(90,150*scale));}
   }
  }
+ let latestImpact=0;
  for(const beat of beats){
   if(beat.type==='move'){clock+=move(beat,clock);continue;}
-  effect(beat,clock);let t=clock+65*scale;
-  for(const m of beat.moves)t+=move(m,t);
-  clock=Math.max(clock+Math.max(150,240*scale),t);
+  if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
+  const light=['dash','phase','teleport','smoke'].includes(beat.mechanic);
+  const travel=beat.mechanic==='pull'||projectile.has(beat.tile)||qi.has(beat.tile)||beat.mechanic==='push';
+  const contact=clock+(travel?160:80)*scale;
+  let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
+  for(const m of beat.moves)t+=move(m,t,light);
+  effect(beat,clock,Math.max(0,t-contact));
+  beat.hits.forEach((h,i)=>{const at=(beat.mechanic==='charge'?t:contact)+i*35*scale;impact(h,at);latestImpact=Math.max(latestImpact,at);});
+  const heavy=['tetsubo','dragon_punch','tanegashima','lightning'].includes(beat.tile);
+  clock=Math.max(clock+Math.max(150,260*scale),t,latestImpact+(heavy?90:40)*scale);
  }
- const total=Math.max(clock,240*scale);
+ const total=Math.max(clock,240*scale,latestImpact+390);
  for(const [id,track] of tracks){const actor=actors.get(id);if(!actor)continue;const last=track.at(-1);track.push({...last,time:total});animate(actor,track.map(p=>({transform:'translate('+p.x+'px,'+p.y+'px)',offset:clamp(p.time/total,0,1)})),0,total);}
  setTimeout(()=>layer.remove(),total+30);
- return Math.ceil(total+35);
+ return {duration:Math.ceil(total+35),handled};
 }
