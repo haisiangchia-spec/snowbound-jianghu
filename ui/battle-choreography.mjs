@@ -29,7 +29,21 @@ export function choreographyPlan(before,events,after){
  for(const a of after??[])if(!a.offstage)shift(a.id,a.position,'direct');
  return beats;
 }
-function chinese(beat){if(beat.tile.startsWith('innate:'))return innate[beat.tile.slice(7)]??'绝学';return chineseTechniques[beat.tile]??(beat.mechanic==='pull'?'牵引':beat.mechanic==='push'?'气劲':beat.target?.includes('nearest')?'远击':'出招');}
+// Enemy names describe the executed action, not a new move or an additional hit.
+const enemyNames={sword:'斩击',swirl:'双刃斩',charge:'冲阵',spear:'长枪刺',volley:'箭雨',arrow:'射箭',hook:'锁缚',shuriken:'飞镖',smoke:'烟云步',copy:'仿式'};
+const enemyMechanics={pull:'锁缚',push:'震退',charge:'冲阵',phase:'穿影步',teleport:'移形',dash:'疾步',apply_curse:'封脉',meteor:'御剑',corrupted_wave:'浊气浪',corrupted_barrage:'浊气连击',corrupted_pulse:'浊气震',corrupted_explosion:'浊气爆',bomb:'爆阵',turn_only:'转身'};
+export function attackVisual(b){
+ if(b.side==='enemy'){
+  if(['arrow','volley','shuriken'].includes(b.ability))return 'projectile';
+  if(b.ability==='spear')return 'spear';
+  if(b.mechanic==='meteor')return 'projectile';
+  if(b.mechanic==='pull')return 'chain';
+  if(b.mechanic==='push'||b.mechanic==='apply_curse')return 'qi';
+  if(b.mechanic?.startsWith('corrupted_')||b.mechanic==='bomb')return 'hazard';
+ }
+ return b.mechanic==='pull'?'chain':projectile.has(b.tile)?'projectile':qi.has(b.tile)||b.mechanic==='push'?'qi':b.mechanic==='damage'&&b.cells?.some(t=>Math.abs(t-b.position)>2)?'projectile':'slash';
+}
+function chinese(beat){if(beat.side==='enemy')return enemyNames[beat.ability]??enemyMechanics[beat.mechanic]??(beat.target==='front_1_2'?'长击':beat.target?.startsWith('both')?'横扫':'斩击');if(beat.tile.startsWith('innate:'))return innate[beat.tile.slice(7)]??'绝学';return chineseTechniques[beat.tile]??(beat.mechanic==='pull'?'牵引':beat.mechanic==='push'?'气劲':beat.target?.includes('nearest')?'远击':'出招');}
 export function playChoreography(field,before,events,after,onImpact){
  if(!field||!events?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return 0;
  const beats=choreographyPlan(before,events,after);if(!beats.length)return 0;
@@ -52,12 +66,14 @@ export function playChoreography(field,before,events,after,onImpact){
   const x=center(b.position),y=ground-30,actor=actors.get(b.id),style=martialStyles[identities.get(b.id)];
   const bubble=mark('choreo-callout',x,y-50,at,220*scale,chinese(b));
   if(style)bubble.el.dataset.martialStyle=style;
+  if(b.side==='enemy')bubble.el.classList.add('enemy-callout');if(b.boss)bubble.el.classList.add('boss-callout');
   animate(bubble.el,[{opacity:0,transform:'translate(-50%,-100%) scale(.85)'},{opacity:1,transform:'translate(-50%,-100%) scale(1)'},{opacity:1},{opacity:0}],at,Math.max(150,230*scale));
-  const targets=b.cells.length?b.cells:[clamp(b.position+(b.facing??1),0,box.length-1)];
-  const kind=b.mechanic==='pull'?'chain':projectile.has(b.tile)?'projectile':qi.has(b.tile)||b.mechanic==='push'?'qi':b.mechanic==='damage'&&targets.some(t=>Math.abs(t-b.position)>2)?'projectile':'slash';
+  const targets=b.cells.length?b.cells:Number.isInteger(b.lockedCell)?[b.lockedCell]:b.side==='enemy'&&attackVisual(b)==='hazard'?[]:[clamp(b.position+(b.facing??1),0,box.length-1)];
+  if(attackVisual(b)==='hazard'){const {el}=mark('choreo-hazard-cast',x,y,at,200*scale);animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:.8,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.4)'}],at,Math.max(120,220*scale));return;}
+  const kind=attackVisual(b);
   for(const t of targets){if(t===b.position||!box[t])continue;const dx=center(t)-x;
    // Local wind-up accents are distinct from the shared mechanical attack visual.
-   if(style==='spear'&&['spear','shadow_kama','katana'].includes(b.tile)){
+   if(kind==='spear'||style==='spear'&&['spear','shadow_kama','katana'].includes(b.tile)){
     const {el}=mark('choreo-spear-thrust',Math.min(x,center(t)),y,at,160*scale);el.style.width=Math.abs(dx)+'px';el.style.transformOrigin=dx>0?'left':'right';el.style.setProperty('--direction',dx>0?1:-1);
     el.innerHTML='<svg viewBox="0 0 120 16" preserveAspectRatio="none"><path d="M3 8H108" stroke="#444" stroke-width="2"/><path d="M105 3L120 8L105 13L109 8Z" fill="#222"/></svg>';
     animate(el,[{opacity:0,transform:'scaleX(.2)'},{opacity:.9,transform:'scaleX(1)'},{opacity:0,transform:'scaleX(.25)'}],at+20*scale,Math.max(110,155*scale));
@@ -76,9 +92,9 @@ export function playChoreography(field,before,events,after,onImpact){
    }
 
    if(kind==='chain'){const {el}=mark('choreo-chain',Math.min(x,center(t)),y,at,180*scale);el.style.width=Math.abs(dx)+'px';const end=b.moves.filter(m=>m.from===t||m.id===b.hits.find(h=>h.position===t)?.target).at(-1)?.to??t;const ratio=Math.abs(center(end)-x)/Math.abs(dx);const stretch=140*scale, retract=Math.max(80,moveTime);el.style.transformOrigin=dx>0?'left':'right';animate(el,[{opacity:0,transform:'scaleX(.05)',offset:0},{opacity:1,transform:'scaleX(1)',offset:stretch/(stretch+retract)},{opacity:1,transform:'scaleX('+ratio+')',offset:.98},{opacity:0,transform:'scaleX('+ratio+')',offset:1}],at+20*scale,stretch+retract);}
-   else if(kind==='projectile'){const {el}=mark('choreo-projectile',x,y,at,160*scale);if(['meteor_hammer','chakram'].includes(b.tile)){el.classList.add('choreo-flying-sword');el.innerHTML='<svg viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#111" stroke-width="1.4"/></svg>';el.style.setProperty('--direction',dx<0?-1:1);if(style==='sword-god'){el.classList.add('choreo-sword-god');el.insertAdjacentHTML('beforeend','<svg class="sword-echo" viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#777" stroke-width="1"/></svg>');}}animate(el,[{opacity:0,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX('+dx+'px)'},{opacity:0,transform:'translateX('+dx+'px)'}],at+25*scale,Math.max(100,175*scale));}
+   else if(kind==='projectile'){const {el}=mark('choreo-projectile',x,y,at,160*scale);if(['meteor_hammer','chakram'].includes(b.tile)||b.mechanic==='meteor'){el.classList.add('choreo-flying-sword');el.innerHTML='<svg viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#111" stroke-width="1.4"/></svg>';el.style.setProperty('--direction',dx<0?-1:1);if(style==='sword-god'){el.classList.add('choreo-sword-god');el.insertAdjacentHTML('beforeend','<svg class="sword-echo" viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#777" stroke-width="1"/></svg>');}}animate(el,[{opacity:0,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX('+dx+'px)'},{opacity:0,transform:'translateX('+dx+'px)'}],at+25*scale,Math.max(100,175*scale));}
    else if(kind==='qi'){const {el}=mark('choreo-qi',x,y,at,180*scale);el.classList.add(['lightning','blazing_suisei','earth_impale'].includes(b.tile)?'qi-sword':['ki_push','tanegashima','dragon_punch','scar_strike'].includes(b.tile)?'qi-palm':'qi-seal');animate(el,[{opacity:0,transform:'translateX(0) scale(.3)'},{opacity:.9,transform:'translateX('+dx*.4+'px) scale(.8)'},{opacity:.8,transform:'translateX('+dx+'px) scale(1.2)'},{opacity:0,transform:'translateX('+dx+'px) scale(1.6)'}],at+20*scale,Math.max(120,210*scale));}
-   else if(!['dash','teleport','phase','trap','thorns','swap_toss'].includes(b.mechanic)){const {el}=mark('choreo-cut',center(t),y,at,130*scale);animate(el,[{opacity:0,transform:'rotate(-35deg) scale(.3)'},{opacity:1,transform:'rotate(-20deg) scale(1)'},{opacity:0,transform:'rotate(15deg) scale(1.3)'}],at+45*scale,Math.max(90,150*scale));}
+   else if(kind!=='spear'&&!['dash','teleport','phase','trap','thorns','swap_toss','turn_only'].includes(b.mechanic)){const {el}=mark('choreo-cut',center(t),y,at,130*scale);animate(el,[{opacity:0,transform:'rotate(-35deg) scale(.3)'},{opacity:1,transform:'rotate(-20deg) scale(1)'},{opacity:0,transform:'rotate(15deg) scale(1.3)'}],at+45*scale,Math.max(90,150*scale));}
   }
  }
  let latestImpact=0;
@@ -86,13 +102,13 @@ export function playChoreography(field,before,events,after,onImpact){
   if(beat.type==='move'){clock+=move(beat,clock,identities.get(beat.id)==='shadow'&&beat.kind==='move');continue;}
   if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
   const light=['dash','phase','teleport','smoke'].includes(beat.mechanic)||beat.tile==='innate:shadow';
-  const travel=beat.mechanic==='pull'||projectile.has(beat.tile)||qi.has(beat.tile)||beat.mechanic==='push';
+  const travel=['chain','projectile','qi','spear'].includes(attackVisual(beat));
   const contact=clock+(travel?160:80)*scale;
   let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
   for(const m of beat.moves)t+=move(m,t,light);
   effect(beat,clock,Math.max(0,t-contact));
   beat.hits.forEach((h,i)=>{const at=(beat.mechanic==='charge'?t:contact)+i*35*scale;impact(h,at);latestImpact=Math.max(latestImpact,at);});
-  const heavy=['tetsubo','dragon_punch','tanegashima','lightning'].includes(beat.tile);
+  const heavy=beat.boss||['tetsubo','dragon_punch','tanegashima','lightning'].includes(beat.tile);
   clock=Math.max(clock+Math.max(150,260*scale),t,latestImpact+(heavy?90:40)*scale);
  }
  const total=Math.max(clock,240*scale,latestImpact+390);
