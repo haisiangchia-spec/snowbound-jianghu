@@ -40,3 +40,16 @@ button,select{background:#fff;color:#111;border:1px solid #bcbcbc;border-radius:
 /* Match the narrative panel to the full available reading area, without a second narrow column. */
 #game > .story-scene section p, #game > .story-scene .story-handover, #game > .story-scene .scene-recap { max-width:none; }
 #game > .story-scene [data-depart] + [data-camp] { margin-left:8px; }
+
+/* Literary typography is confined to the narrative hierarchy. Tactical labels keep their original metrics. */
+:root{--jianghu-literary:'Jianghu Serif',Georgia,'Noto Serif CJK SC',serif;--jianghu-brush:'Ma Shan Zheng','LXGW WenKai','KaiTi','STKaiti',serif}
+body[data-screen="home"] .campaign-panel h2,body[data-screen="home"] .story-front h3,body[data-screen="story"] .campaign-panel h2,body[data-screen="story"] .campaign-panel h3{font-family:var(--jianghu-literary);font-weight:600;letter-spacing:.005em}
+body[data-screen="home"] .campaign-panel h2,body[data-screen="story"] .campaign-panel h2{font-size:26px;line-height:1.3}
+body[data-screen="home"] .story-front h3{font-size:21px;line-height:1.35}
+body[data-screen="story"] .story-scene p:not(.chapter-title),body[data-screen="story"] .campaign-panel>p,body[data-screen="story"] .story-scene section p{font-family:var(--jianghu-literary);font-size:16px;line-height:1.7;font-weight:400}
+body[data-screen="story"] .story-scene h3{font-size:18px;line-height:1.4}
+body[data-screen="home"] .hero-intro{font-family:var(--jianghu-literary);line-height:1.55}
+body[data-screen="home"] .campaign-grid h3 small{font-family:var(--jianghu-brush);font-size:15px}
+body[data-screen="home"] .brand,body[data-screen="story"] .brand{font-family:var(--jianghu-literary);font-weight:650;letter-spacing:.11em}
+body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title,body[data-screen] button,body[data-screen] select{font-family:Inter,Arial,Helvetica,sans-serif}
+@media(max-width:600px){body[data-screen="home"] .campaign-panel h2,body[data-screen="story"] .campaign-panel h2{font-size:22px}body[data-screen="story"] .story-scene p:not(.chapter-title),body[data-screen="story"] .campaign-panel>p{font-size:15px;line-height:1.65}}
