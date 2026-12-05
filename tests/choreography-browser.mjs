@@ -51,14 +51,16 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const readySize=await page.locator('[data-actor="player"] .sprite').evaluate(el=>[el.offsetWidth,el.offsetHeight]);
  const result=await page.evaluate(async({movingId,enemyId})=>{
  const game=document.querySelector('#game'),field=game.querySelector('.field'),frames=[];
- const actor=id=>[...field.querySelectorAll('[data-actor]')].find(a=>a.dataset.actor===id)?.querySelector('button[data-info]');
+ const wrapper=id=>[...field.querySelectorAll('.actor[data-actor]')].find(a=>a.dataset.actor===id);
+ const actor=id=>wrapper(id)?.querySelector('button[data-info]');
+ const planning=id=>wrapper(id)?.querySelector('.queued,.intent');
  const rect=el=>{const r=el?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height]:null};
- const base={field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),moving:rect(actor(movingId))};
+ const base={field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),moving:rect(actor(movingId)),planning:rect(planning(movingId))};
  const start=performance.now();game.querySelector('[data-action="execute"]').click();
  while(performance.now()-start<2200){
   const layer=field.querySelector('.choreo-layer');
   const visible=el=>Number(getComputedStyle(el).opacity)>.15;
-  frames.push({ms:Math.round(performance.now()-start),connected:field.isConnected,layer:!!layer,inert:game.inert,moving:rect(actor(movingId)),field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),bubbles:[...field.querySelectorAll('.choreo-callout')].filter(visible).map(el=>({text:el.textContent,rect:rect(el),writing:getComputedStyle(el).writingMode,actorId:el.dataset.actorId,facing:el.dataset.facing})),poses:[...field.querySelectorAll('[data-actor="player"] .choreo-pose')].filter(visible).map(el=>({name:el.dataset.pose,loaded:el.complete&&el.naturalWidth>0,size:[el.offsetWidth,el.offsetHeight]})),effects:[...field.querySelectorAll('.choreo-layer>span:not(.choreo-callout)')].filter(visible).map(el=>({type:el.className,rect:rect(el)}))});
+  frames.push({ms:Math.round(performance.now()-start),connected:field.isConnected,layer:!!layer,inert:game.inert,moving:rect(actor(movingId)),planning:rect(planning(movingId)),field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),bubbles:[...field.querySelectorAll('.choreo-callout')].filter(visible).map(el=>({text:el.textContent,rect:rect(el),writing:getComputedStyle(el).writingMode,actorId:el.dataset.actorId,facing:el.dataset.facing})),poses:[...field.querySelectorAll('[data-actor="player"] .choreo-pose')].filter(visible).map(el=>({name:el.dataset.pose,loaded:el.complete&&el.naturalWidth>0,size:[el.offsetWidth,el.offsetHeight]})),effects:[...field.querySelectorAll('.choreo-layer>span:not(.choreo-callout)')].filter(visible).map(el=>({type:el.className,rect:rect(el)}))});
   if(!field.isConnected&&!game.inert)break;
   await new Promise(requestAnimationFrame);
  }
@@ -78,7 +80,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  assert(live.flatMap(f=>f.bubbles).every(b=>b.writing==='vertical-rl'),'vertical writing');
  if(predicted.run.lastCombatEvents.some(e=>e.type==='damage'&&e.amount>0))assert(effects.some(e=>e.includes('event-damage-ring')),'missing circular damage effect');
  if(test.fx)assert(effects.some(e=>e.split(' ').includes('choreo-'+test.fx)),'missing effect');
- if(movingId)assert(uniqueX.size>=4,'sprite did not travel continuously');
+ if(movingId){assert(uniqueX.size>=4,'sprite did not travel continuously');assert(result.base.planning,'moving actor has no planning stack');for(const f of live){assert(f.planning&&f.moving);for(let i=0;i<2;i++)assert(Math.abs((f.planning[i]-result.base.planning[i])-(f.moving[i]-result.base.moving[i]))<=1,'planning and sprite translations diverged');}}
  for(const f of live)for(const k of ['field','commands','dock'])assert(f[k].every((v,i)=>Math.abs(v-result.base[k][i])<=1),'layout shift '+k);
  assert(result.scrollWidth<=result.viewport+1,'horizontal overflow');
  assert.equal(errors.length,0);
