@@ -36,22 +36,23 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  await page.addInitScript(({key,save})=>localStorage.setItem(key,save),{key:SAVE_KEY,save});
  await page.goto('http://127.0.0.1:8765/');await page.locator('.field').waitFor();await page.evaluate(()=>document.fonts.ready);
  const result=await page.evaluate(({input,name})=>new Promise(resolve=>{
- const game=document.querySelector('#game'),field=game.querySelector('.field'),enemy=field.querySelector('[data-actor]:not(.hero) .sprite'),frames=[];
+ const game=document.querySelector('#game'),field=game.querySelector('.field'),enemy=field.querySelector('.actor:not(.hero) button[data-info] .sprite'),frames=[];
  const rect=el=>{const r=el?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height]:null;};
  const measure=()=>[rect(field),rect(game.querySelector('.commands')),rect(game.querySelector('.dock'))];
  const base=measure(),start=performance.now();game.querySelector('[data-action="'+input.type+'"]').click();
  function frame(){
   const effects=[...field.querySelectorAll('.choreo-event,.choreo-emergence')].filter(el=>Number(getComputedStyle(el).opacity)>.15).map(el=>el.className);
-  frames.push({ms:performance.now()-start,connected:field.isConnected,inert:game.inert,layout:measure(),effects,enemyOpacity:enemy?Number(getComputedStyle(enemy).opacity):null});
+  frames.push({ms:performance.now()-start,connected:field.isConnected,inert:game.inert,layout:measure(),effects,enemyOpacity:enemy?Number(getComputedStyle(enemy).opacity)*Number(getComputedStyle(enemy.closest('button')).opacity):null});
   if(!field.isConnected&&!game.inert||performance.now()-start>2100){resolve({base,frames});return;}requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
  }),{input,name});
+ await writeFile('test-results/lifecycle-'+name+'-'+viewport.width+'.json',JSON.stringify({result,events,errors},null,2));
  const live=result.frames.filter(f=>f.connected),effects=[...new Set(live.flatMap(f=>f.effects))];
  const desired={poison:'event-poison',freeze:'event-freeze',curse:'event-curse','shield-break':'event-shield-break','shield-gain':'event-shield',summon:'event-summon',reinforcement:'event-summon',revive:'event-revive','boss-transform':'event-transform','boss-rise':'event-transform'};
  assert.equal(errors.length,0);
  if(desired[name])assert(effects.some(e=>e.split(' ').includes(desired[name])),'missing '+desired[name]);
  if(['summon','reinforcement'].includes(name))assert(effects.includes('choreo-emergence'),'missing reinforcement sprite');
- if(['defeat','reinforcement'].includes(name))assert(live.some(f=>f.enemyOpacity<.1),'defeated sprite did not fade');
+ if(['defeat','reinforcement'].includes(name))assert(live.some(f=>f.enemyOpacity!==null&&f.enemyOpacity<.1),'defeated sprite did not fade; min='+Math.min(...live.map(f=>f.enemyOpacity??1))+' events='+JSON.stringify(events));
  for(const f of live)for(let j=0;j<3;j++)if(f.layout[j]&&result.base[j])assert(f.layout[j].every((v,i)=>Math.abs(v-result.base[j][i])<=1),'unexpected layout shift');
  assert(result.frames.at(-1).ms<1800,'animation exceeded pacing budget');
  console.log(JSON.stringify({name,viewport,effects,elapsed:Math.round(result.frames.at(-1).ms),errors}));
