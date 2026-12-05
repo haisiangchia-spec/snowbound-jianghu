@@ -35,17 +35,17 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const save=encodeSave({profile:session.profile,story:newStory(),session,elapsedMs:1000,history:[],freshVictory:false});
  await page.addInitScript(({key,save})=>localStorage.setItem(key,save),{key:SAVE_KEY,save});
  await page.goto('http://127.0.0.1:8765/');await page.locator('.field').waitFor();await page.evaluate(()=>document.fonts.ready);
- const result=await page.evaluate(({input,name})=>new Promise(resolve=>{
- const game=document.querySelector('#game'),field=game.querySelector('.field'),enemy=field.querySelector('.actor:not(.hero) button[data-info] .sprite'),frames=[];
+ const result=await page.evaluate(({input,name,deathId})=>new Promise(resolve=>{
+ const game=document.querySelector('#game'),field=game.querySelector('.field'),enemy=[...field.querySelectorAll('[data-actor]')].find(el=>el.dataset.actor===deathId)?.querySelector('button[data-info] .sprite'),frames=[];
  const rect=el=>{const r=el?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height]:null;};
  const measure=()=>[rect(field),rect(game.querySelector('.commands')),rect(game.querySelector('.dock'))];
- const base=measure(),start=performance.now();game.querySelector('[data-action="'+input.type+'"]').click();
+ if(deathId&&!enemy)throw Error('Missing exact death target '+deathId);const base=measure(),start=performance.now();game.querySelector('[data-action="'+input.type+'"]').click();
  function frame(){
   const effects=[...field.querySelectorAll('.choreo-event,.choreo-emergence')].filter(el=>Number(getComputedStyle(el).opacity)>.15).map(el=>el.className);
-  frames.push({ms:performance.now()-start,connected:field.isConnected,inert:game.inert,layout:measure(),effects,enemyOpacity:enemy?Number(getComputedStyle(enemy).opacity)*Number(getComputedStyle(enemy.closest('button')).opacity):null});
+  frames.push({ms:performance.now()-start,connected:field.isConnected,inert:game.inert,layout:measure(),effects,enemyOpacity:enemy?Number(getComputedStyle(enemy).opacity)*Number(getComputedStyle(enemy.closest('button')).opacity):null,deathMarker:enemy?.closest('button')?.dataset.defeated??null});
   if(!field.isConnected&&!game.inert||performance.now()-start>2100){resolve({base,frames});return;}requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
- }),{input,name});
+ }),{input,name,deathId:events.find(e=>e.type==='death')?.target??null});
  await writeFile('test-results/lifecycle-'+name+'-'+viewport.width+'.json',JSON.stringify({result,events,errors},null,2));
  const live=result.frames.filter(f=>f.connected),effects=[...new Set(live.flatMap(f=>f.effects))];
  const desired={poison:'event-poison',freeze:'event-freeze',curse:'event-curse','shield-break':'event-shield-break','shield-gain':'event-shield',summon:'event-summon',reinforcement:'event-summon',revive:'event-revive','boss-transform':'event-transform','boss-rise':'event-transform'};
