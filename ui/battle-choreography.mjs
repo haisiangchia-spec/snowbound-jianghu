@@ -9,21 +9,24 @@ const qi=new Set(['ki_push','tanegashima','lightning','blazing_suisei','earth_im
 export const martialStyles=Object.freeze({
  wanderer:'adaptive',ronin:'spear',shadow:'twin-blade',jujitsuka:'dragon-elephant',chain_master:'sword-god'
 });
+import {spriteSource} from './wuxia-art.mjs';
+const sceneEvents=new Set(['status','shield_gain','spawn','wave_spawn','death','revive','boss_phase','rise','frozen_skip','hazard_hit','hazard_heal']);
 const movement=new Set(['move','displace','swap']);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function choreographyPlan(before,events,after){
- const positions=new Map(before.map(a=>[a.id,a.position])),beats=[];
+ const positions=new Map(before.map(a=>[a.id,a.position])),beats=[],finalActors=new Map((after??[]).map(a=>[a.id,a]));
  let active=null;
  function shift(id,to,kind='move',list=beats,light=false){const from=positions.get(id);if(!Number.isInteger(from)||!Number.isInteger(to)||from===to)return;list.push({type:'move',id,from,to,kind,light});positions.set(id,to);}
  function moveEvent(e,list){if(e.type==='swap'){const a=positions.get(e.id),b=positions.get(e.target);shift(e.id,b,'swap',list);shift(e.target,a,'swap',list);}else shift(e.id,e.position,e.type,list,!!e.light);}
  for(const e of events){
-  if(e.type==='technique_start'){active={...e,type:'technique',moves:[],hits:[],cells:[]};continue;}
+  if(e.type==='technique_start'){active={...e,type:'technique',moves:[],hits:[],cells:[],aftermath:[]};continue;}
   if(e.type==='technique_end'&&active){
    for(const a of e.after??[])shift(a.id,a.position,active.mechanic==='teleport'?'teleport':'technique',active.moves);
    active.cells=[...new Set([...(e.cells??[]),...active.hits.map(h=>h.position)].filter(Number.isInteger))];beats.push(active);active=null;continue;
   }
   if(movement.has(e.type)){moveEvent(e,active?.moves??beats);continue;}
   if(['damage','block'].includes(e.type)){const hit={...e,position:positions.get(e.target),event:e};if(active)active.hits.push(hit);else beats.push({type:'impact',hit});continue;}
+  if(sceneEvents.has(e.type)){const id=e.target??e.id,position=e.position??positions.get(id)??finalActors.get(id)?.position;const cue={type:'scene',event:e,id,position};if(e.type==='spawn'||e.type==='wave_spawn'){if(Number.isInteger(position))positions.set(id,position);}if(active)active.aftermath.push(cue);else beats.push(cue);continue;}
   if(e.type==='special'&&!active)beats.push({type:'technique',id:'player',tile:'innate:'+e.hero,position:positions.get('player'),facing:e.direction,moves:[],hits:[],cells:[]});
  }
  // Direct position assignments (phase, toss, special, boss movement) need not emit individual moves.
@@ -52,6 +55,7 @@ export function playChoreography(field,before,events,after,onImpact){
  if(!box.length)return 0;
  const center=x=>box[x]?box[x].left-rect.left+box[x].width/2:0;
  const baseline=new Map(before.map(a=>[a.id,a.position]));
+ const nextActors=new Map((after??[]).map(a=>[a.id,a]));
  const offsets=new Map(),tracks=new Map(),handled=new Set(),identities=new Map(before.map(a=>[a.id,a.hero])),actorData=new Map(before.map(a=>[a.id,a])),poseOverlays=[];
  const layer=document.createElement('div');layer.className='choreo-layer';layer.setAttribute('aria-hidden','true');field.append(layer);
  const ground=box[0].bottom-rect.top-(field.querySelector('.floor')?.getBoundingClientRect().height??18)-35;
@@ -72,7 +76,28 @@ export function playChoreography(field,before,events,after,onImpact){
  function move(b,at,light=false){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):b.kind==='swap'?12:0;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
  if(light){poseWindow(b.id,'air',at,duration,Math.sign(b.to-b.from));const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';const echo=sprite.cloneNode(true),air=poseSource(identities.get(b.id),'air');if(air&&echo.tagName==='IMG'){echo.src=air;echo.classList.toggle('left',b.to<b.from);}el.append(echo);animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
- function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,380,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,380);const target=actors.get(h.target)?.querySelector('.sprite');target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});onImpact?.(h.event,at);}
+ function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,380,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,380);const target=actors.get(h.target)?.querySelector('.sprite');target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});if(h.type==='block'){const shield=mark('choreo-event event-shield-break',x,ground-26,at,160*scale);animate(shield.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'}],at,Math.max(100,180*scale));}onImpact?.(h.event,at);}
+ function scene(cue,at){
+  const e=cue.event,kind=e.type,id=cue.id,actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),next=nextActors.get(id);
+  const duration=Math.max(100,180*scale),x=center(cue.position),y=ground-26;
+  if(kind==='hazard_hit'){for(const p of e.cells??[]){if(!box[p])continue;const {el}=mark('choreo-event event-hazard',center(p),ground+12,at,duration);animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.4)'},{opacity:.8,transform:'translate(-50%,0) scale(1)'},{opacity:0,transform:'translate(-50%,0) scale(1.2)'}],at,duration);}return 50*scale;}
+  if(!Number.isInteger(cue.position)||!box[cue.position])return 0;
+  const flash=(cls,txt='',d=duration)=>{const {el}=mark('choreo-event '+cls,x,y,at,d,txt);animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(.65)'},{opacity:.9,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.18)'}],at,d);return el;};
+  if(kind==='death'){if(sprite){sprite.animate([{opacity:1,rotate:'0deg',scale:'1 1'},{opacity:.7,rotate:'12deg',scale:'1 .72',offset:.48},{opacity:0,rotate:'25deg',scale:'1 .2'}],{delay:at,duration:Math.max(150,210*scale),fill:'forwards',easing:'ease-in'});}return 40*scale;}
+  if(kind==='spawn'||kind==='wave_spawn'){
+   flash('event-summon');
+   const data=next??{kind:e.kind,side:'enemy'},src=spriteSource(data);
+   if(src){const {el}=mark('choreo-emergence',x,ground+34,at,duration);const img=document.createElement('img');img.src=src;img.className='sprite'+(data.facing<0?' left':'');el.append(img);animate(el,[{opacity:0,transform:'translate(-50%,-85%) scale(.85)'},{opacity:1,transform:'translate(-50%,-100%) scale(1)'}],at+40*scale,duration);}
+   return 45*scale;
+  }
+  if(kind==='status'){const status=e.status;if(['poison','freeze','curse'].includes(status))flash('event-'+status);return 35*scale;}
+  if(kind==='shield_gain'){flash('event-shield');return 35*scale;}
+  if(kind==='frozen_skip'){flash('event-freeze');return 30*scale;}
+  if(kind==='revive'){flash('event-revive','',Math.max(160,240*scale));sprite?.animate([{scale:'1 .5',opacity:.5},{scale:'1 1.06',opacity:1},{scale:'1 1',opacity:1}],{delay:at,duration:Math.max(160,240*scale)});return 80*scale;}
+  if(kind==='boss_phase'||kind==='rise'){flash('event-transform','',Math.max(160,260*scale));sprite?.animate([{filter:'none',translate:'0 0'},{filter:'brightness(2) contrast(1.3)',translate:kind==='rise'?'0 -15px':'0 -4px'},{filter:'none',translate:'0 0'}],{delay:at,duration:Math.max(160,240*scale)});return 100*scale;}
+  if(kind==='hazard_heal'){flash('event-heal','+'+e.amount);return 35*scale;}
+  return 0;
+ }
  function prepare(b,at){
   const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite');if(!sprite)return 0;
   const major=b.tile==='lightning'||b.tile==='dragon_punch';
@@ -128,6 +153,7 @@ export function playChoreography(field,before,events,after,onImpact){
    if(swift){while(beats[i+1]?.type==='move'&&beats[i+1].id===beat.id&&beats[i+1].kind==='move'&&beats[i+1].from===beat.to){beat={...beat,to:beats[++i].to};}}
    clock+=move(beat,clock,swift);continue;
   }
+  if(beat.type==='scene'){const d=scene(beat,clock);latestImpact=Math.max(latestImpact,clock);clock+=d;continue;}
   if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
   const light=['dash','phase','teleport','smoke'].includes(beat.mechanic)||beat.tile==='innate:shadow';
   clock+=prepare(beat,clock);
@@ -138,6 +164,7 @@ export function playChoreography(field,before,events,after,onImpact){
   effect(beat,clock,Math.max(0,t-contact));
   if(hasNativeAttack(identities.get(beat.id),beat.tile)&&!light){const start=beat.mechanic==='charge'?t:contact;poseWindow(beat.id,'attack',Math.max(clock,start-35*scale),Math.max(100,130*scale),beat.facing);}
   beat.hits.forEach((h,i)=>{const at=(beat.mechanic==='charge'?t:contact)+i*35*scale;impact(h,at);latestImpact=Math.max(latestImpact,at);});
+  for(const cue of beat.aftermath??[]){const at=Math.max(contact+70*scale,t);scene(cue,at);latestImpact=Math.max(latestImpact,at);}
   const heavy=beat.boss||['tetsubo','dragon_punch','tanegashima','lightning'].includes(beat.tile);
   clock=Math.max(clock+Math.max(150,260*scale),t,latestImpact+(heavy?90:40)*scale);
  }
