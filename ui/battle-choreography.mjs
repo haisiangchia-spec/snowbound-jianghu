@@ -83,7 +83,7 @@ export function playChoreography(field,before,events,after,onImpact){
   if(kind==='hazard_hit'){for(const p of e.cells??[]){if(!box[p])continue;const {el}=mark('choreo-event event-hazard',center(p),ground+12,at,duration);animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.4)'},{opacity:.8,transform:'translate(-50%,0) scale(1)'},{opacity:0,transform:'translate(-50%,0) scale(1.2)'}],at,duration);}return 50*scale;}
   if(!Number.isInteger(cue.position)||!box[cue.position])return 0;
   const flash=(cls,txt='',d=duration)=>{const {el}=mark('choreo-event '+cls,x,y,at,d,txt);animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(.65)'},{opacity:.9,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.18)'}],at,d);return el;};
-  if(kind==='death'){if(sprite){sprite.animate([{opacity:1,rotate:'0deg',scale:'1 1'},{opacity:.7,rotate:'12deg',scale:'1 .72',offset:.48},{opacity:0,rotate:'25deg',scale:'1 .2'}],{delay:at,duration:Math.max(150,210*scale),fill:'forwards',easing:'ease-in'});}return 40*scale;}
+  if(kind==='death'){if(sprite){const collapse=Math.max(150,210*scale);const fade=sprite.animate([{opacity:1,rotate:'0deg',scale:'1 1'},{opacity:.7,rotate:'12deg',scale:'1 .72',offset:.40},{opacity:0,rotate:'25deg',scale:'1 .2',offset:.88},{opacity:0,rotate:'25deg',scale:'1 .2'}],{delay:at,duration:collapse,fill:'forwards',easing:'linear'});fade.finished.then(()=>{sprite.style.opacity='0';}).catch(()=>{});actor?.animate([{opacity:1},{opacity:0}],{delay:at+collapse*.75,duration:collapse*.25,fill:'forwards'});}return 40*scale;}
   if(kind==='spawn'||kind==='wave_spawn'){
    flash('event-summon');
    const data=next??{kind:e.kind,side:'enemy'},src=spriteSource(data);
