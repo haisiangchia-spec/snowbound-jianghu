@@ -63,7 +63,7 @@ export function playChoreography(field,before,events,after,onImpact){
   const actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),src=poseSource(identities.get(id),pose);
   if(!sprite||!src||duration<35)return null;
   const overlay=sprite.cloneNode(false);overlay.src=src;overlay.dataset.pose=pose;overlay.classList.add('choreo-pose');overlay.classList.toggle('left',pose!=='front'&&(direction??actorData.get(id)?.facing??1)<0);
-  overlay.style.width=sprite.offsetWidth+'px';overlay.style.height=sprite.offsetHeight+'px';actor.append(overlay);poseOverlays.push(overlay);
+  overlay.style.width=sprite.offsetWidth+'px';overlay.style.height=sprite.offsetHeight+'px';overlay.style.left=sprite.offsetLeft+'px';overlay.style.top=sprite.offsetTop+'px';overlay.style.bottom='auto';overlay.style.translate='none';actor.append(overlay);poseOverlays.push(overlay);
   const frames=[{opacity:0,offset:0},{opacity:1,offset:.08},{opacity:1,offset:.92},{opacity:0,offset:1}];
   overlay.animate(frames,{delay:at,duration,fill:'none',easing:'linear'});
   sprite.animate(frames.map(f=>({...f,opacity:1-f.opacity})),{delay:at,duration,fill:'none',easing:'linear'});
