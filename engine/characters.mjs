@@ -10,7 +10,7 @@ export function validateHero(p){if(p.hero===undefined)return;if(!Object.hasOwn(h
 export function special(s,p,d){if(![-1,1].includes(d)||!p.hero)return false;const b=at(s,p.position+d);if(!b||b.side===p.side)return false;const allowed=p.hero==='chain_master'||p.twoWayMove||d===(p.hero==='jujitsuka'?-p.facing:p.facing);if(!allowed)return false;const inside=x=>x>=0&&x<s.cells;
  switch(p.hero){case 'wanderer':if(!swap(s,p,b))return false;break;
  case 'ronin':if(b.heavy)return false;displace(s,p,b,d,s.cells,{curseCollision:!!level(s,'Cursing Move')});break;
- case 'shadow':{let x=p.position+d;while(inside(x)&&at(s,x))x+=d;if(!inside(x))return false;p.position=x;triggerTrap(s,p);break;}
+ case 'shadow':{let x=p.position+d;while(inside(x)&&at(s,x))x+=d;if(!inside(x))return false;p.position=x;emit(s,'move',{id:p.id,position:x,light:true});triggerTrap(s,p);break;}
  case 'jujitsuka':{const x=p.position-d;if(b.heavy||!inside(x)||at(s,x))return false;b.position=x;triggerTrap(s,b);if(live(b))displace(s,p,b,-d,s.cells,{curseCollision:!!level(s,'Cursing Move')});break;}
  case 'chain_master':{const x=p.position-d,c=at(s,x);if(!inside(x)||b.heavy||c?.heavy||c?.side===p.side)return false;b.position=x;if(c)c.position=p.position+d;triggerTrap(s,b);if(c)triggerTrap(s,c);break;}
  default:return false;}
