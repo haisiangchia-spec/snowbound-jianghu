@@ -33,7 +33,7 @@ function move(s,a,d){const x=a.position+d;if(x<0||x>=s.cells||at(s,x))return fal
 function attack(s,a,t){
  const before=s.actors.map(x=>({id:x.id,position:x.position,facing:x.facing,hp:x.hp}));
  const start=s.events.length;
- emit(s,'technique_start',{id:a.id,tile:t.kind??t.id,mechanic:t.mechanic,target:t.target,position:a.position,facing:a.facing});
+ emit(s,'technique_start',{id:a.id,tile:t.kind??t.id,ability:t.ability??null,mechanic:t.mechanic,target:t.target,position:a.position,facing:a.facing,actorKind:a.kind??null,boss:!!a.boss,side:a.side,lockedCell:t.lockedCell??null});
  try{return resolveAttack(s,a,t);}
  finally{emit(s,'technique_end',{id:a.id,tile:t.kind??t.id,position:a.position,before,after:s.actors.map(x=>({id:x.id,position:x.position,facing:x.facing,hp:x.hp})),cells:s.events.slice(start).filter(e=>e.type==='attack'&&e.id===a.id).flatMap(e=>e.cells??[])});}
 }
