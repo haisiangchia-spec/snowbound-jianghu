@@ -1,0 +1,23 @@
+name: Combat choreography browser
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: |
+          python3 -m http.server 8765 >/tmp/choreo-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/choreography-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: choreography-browser
+          path: test-results/
