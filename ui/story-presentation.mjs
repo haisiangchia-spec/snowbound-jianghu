@@ -1,12 +1,12 @@
 import {order,chapters} from './story-data.mjs';
 import {storyDay} from './story.mjs';
-export const prologue='Across the Jianghu, martial artists have vanished. In Northern Liang, an assassin carries the emblem of Xu Fengnian’s late mother, Wu Su. What begins as a search for answers will draw five lives together.';
+export const prologue='After the events of Sword Snow Stride, Han Diaosi and Zhao Kai are dead, but their defeat has not ended the imperial court’s fear of Northern Liang. Xu Fengnian, heir to its army, returns to a household divided by old secrets. Jiang Ni, princess of the conquered Western Chu, has left with her loyal minister Cao Changqing; affection cannot erase the war between their families. When an assassin bearing the late Wu Su’s emblem appears, the heir and four allies uncover a conspiracy that threatens the freedom of the entire Jianghu. This is an original continuation of the television story.';
 export const introductions=[
- 'The heir of Northern Liang. Behind his easy smile lies a son seeking answers about his mother.',
- 'A deathsworn warrior of Northern Liang. Her loyalty is unquestioned; her freedom is not.',
- 'A prodigy seeking the highest martial art, with a private debt to her mother.',
- 'Xu Fengnian’s younger brother, gifted with extraordinary strength and little interest in power.',
- 'The Peach Blossom Sword God, who follows his own path rather than the commands of Heaven.'
+ 'Xu Fengnian — heir to Northern Liang, once disguised as a wastrel to survive court intrigue. He avenged part of his mother Wu Su’s death, but his love for Jiang Ni, whose kingdom his father conquered, makes inherited loyalty a painful choice.',
+ 'Qingniao — a spear-wielding deathsworn guard who helped save Xu Fengnian. Raised to put his life before her own, she now faces a question no order can answer: what does she owe the people she once trained beside?',
+ 'Nangong Pushe — a gifted bladeswoman who sought the martial library at Tingchao Pavilion and fought alongside Xu Fengnian. Her ambition and grief over her mother make the promise of effortless supremacy dangerously attractive.',
+ 'Xu Longxiang — Huangman’er, the heir’s younger brother, born with extraordinary strength and devoted to his family. His brother sent him to train away from court rivalry; now others seek to turn that gift into a weapon.',
+ 'Deng Tai’e — the Peach Blossom Sword God, a master who helped Xu Fengnian at Wudi City to repay Wu Su’s kindness. With that debt seemingly settled, he must decide what he owes the next generation of swordsmen.'
 ];
 export const heroIntroduction=h=>introductions[order.indexOf(h)]??'';
 export function chapterStatus(s,h){const i=order.indexOf(h);if(i<0)return null;const cleared=Math.max(0,Math.min(7,s.completed-i*7));return {cleared,day:storyDay(s,h),title:chapters[i].title,complete:cleared===7&&Object.hasOwn(s.choices,h),decision:s.pending===h};}
