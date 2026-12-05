@@ -75,10 +75,10 @@ export function playChoreography(field,before,events,after,onImpact){
   sprite.animate(frames.map(f=>({...f,opacity:1-f.opacity})),{delay:at,duration,fill:'none',easing:'linear'});
   return overlay;
  }
- function move(b,at,light=false){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):b.kind==='swap'?12:0;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
+ function move(b,at,light=false,swapLift=0){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):swapLift;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
  if(light){poseWindow(b.id,'air',at,duration,Math.sign(b.to-b.from));const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';const echo=sprite.cloneNode(true),air=poseSource(identities.get(b.id),'air');if(air&&echo.tagName==='IMG'){echo.src=air;echo.classList.toggle('left',b.to<b.from);}el.append(echo);animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
- function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;const fatal=defeated.get(h.target);if(fatal)scene({event:fatal,id:h.target,position:h.position},at+70*scale);handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,380,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,380);const target=actors.get(h.target)?.querySelector('.sprite');target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});if(h.type==='block'){const shield=mark('choreo-event event-shield-break',x,ground-26,at,160*scale);animate(shield.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'}],at,Math.max(100,180*scale));}onImpact?.(h.event,at);}
+ function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;const fatal=defeated.get(h.target);if(fatal)scene({event:fatal,id:h.target,position:h.position},at+70*scale);handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,380,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,380);const target=actors.get(h.target)?.querySelector('.sprite');if(h.type==='damage'&&h.amount>0){const ring=mark('choreo-event event-damage-ring'+(h.target==='player'?' event-damage-hurt':''),x,ground-26,at,230);animate(ring.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.25)'},{opacity:1,transform:'translate(-50%,-50%) scale(.75)',offset:.18},{opacity:.7,transform:'translate(-50%,-50%) scale(1.1)',offset:.55},{opacity:0,transform:'translate(-50%,-50%) scale(1.65)'}],at,230);}target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});if(h.type==='block'){const shield=mark('choreo-event event-shield-break',x,ground-26,at,160*scale);animate(shield.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'}],at,Math.max(100,180*scale));}onImpact?.(h.event,at);}
  function scene(cue,at){
   const e=cue.event,kind=e.type,id=cue.id,actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),next=nextActors.get(id);
   const duration=Math.max(100,180*scale),x=center(cue.position),y=ground-26;
@@ -97,7 +97,7 @@ export function playChoreography(field,before,events,after,onImpact){
   if(kind==='spawn'||kind==='wave_spawn'){
    flash('event-summon');
    const data=next??{kind:e.kind,side:'enemy'},src=spriteSource(data);
-   if(src){const {el}=mark('choreo-emergence',x,ground+34,at,duration);const img=document.createElement('img');img.src=src;img.className='sprite'+(data.facing<0?' left':'');el.append(img);animate(el,[{opacity:0,transform:'translate(-50%,-85%) scale(.85)'},{opacity:1,transform:'translate(-50%,-100%) scale(1)'}],at+40*scale,duration);}
+   if(src){const {el}=mark('choreo-emergence',x,ground+34,at,duration);const img=document.createElement('img');img.src=src;img.className='sprite'+(data.facing<0?' left':'');el.append(img);animate(el,[{opacity:0,transform:'translate(-50%,-85%) scale(.85)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'}],at+40*scale,duration);}
    return 45*scale;
   }
   if(kind==='status'){const status=e.status;if(['poison','freeze','curse'].includes(status))flash('event-'+status);return 35*scale;}
@@ -122,10 +122,23 @@ export function playChoreography(field,before,events,after,onImpact){
  }
  function effect(b,at,moveTime){
   const x=center(b.position),y=ground-30,actor=actors.get(b.id),style=martialStyles[identities.get(b.id)];
-  const bubble=mark('choreo-callout',x,y-50,at,220*scale,chinese(b));
+  const direction=(b.facing??actorData.get(b.id)?.facing??1)<0?-1:1;
+  const cards=[...field.querySelectorAll('[data-actor]')].find(el=>el.dataset.actor===b.id)?.querySelectorAll('.intentcard,.queuecard');
+  const card=cards?.length?cards[cards.length-1].getBoundingClientRect():null;
+  const anchorX=card?card.left-rect.left+card.width/2+(offsets.get(b.id)??0):x;
+  const anchorY=card?card.top-rect.top+card.height/2:y-50;
+  const bubble=mark('choreo-callout',anchorX,anchorY,at,220*scale,chinese(b));
+  bubble.el.dataset.actorId=b.id; bubble.el.dataset.facing=String(direction);
+  const bw=bubble.el.offsetWidth, bh=bubble.el.offsetHeight, gap=4;
+  const sideX=anchorX+direction*((card?.width??30)/2+bw/2+gap);
+  bubble.el.style.left=clamp(sideX,bw/2+2,rect.width-bw/2-2)+'px';
+  // At an outside edge, keep facing-side alignment and clear the card vertically.
+  const boundedX=parseFloat(bubble.el.style.left);
+  const overlaps=card&&Math.abs(boundedX-anchorX)<(card.width+bw)/2+gap;
+  bubble.el.style.top=(overlaps?Math.max(bh/2+2,anchorY-(card.height+bh)/2-gap):anchorY)+'px';
   if(style)bubble.el.dataset.martialStyle=style;
   if(b.side==='enemy')bubble.el.classList.add('enemy-callout');if(b.boss)bubble.el.classList.add('boss-callout');
-  animate(bubble.el,[{opacity:0,transform:'translate(-50%,-100%) scale(.85)'},{opacity:1,transform:'translate(-50%,-100%) scale(1)'},{opacity:1},{opacity:0}],at,Math.max(150,230*scale));
+  animate(bubble.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.85)'},{opacity:1,transform:'translate(-50%,-100%) scale(1)'},{opacity:1},{opacity:0}],at,Math.max(150,230*scale));
   const targets=b.cells.length?b.cells:Number.isInteger(b.lockedCell)?[b.lockedCell]:b.side==='enemy'&&attackVisual(b)==='hazard'?[]:[clamp(b.position+(b.facing??1),0,box.length-1)];
   if(attackVisual(b)==='hazard'){const {el}=mark('choreo-hazard-cast',x,y,at,200*scale);animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:.8,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.4)'}],at,Math.max(120,220*scale));return;}
   const kind=attackVisual(b);
@@ -161,7 +174,7 @@ export function playChoreography(field,before,events,after,onImpact){
   if(beat.type==='move'){
    const swift=beat.light||beat.kind==='move'&&(identities.get(beat.id)==='shadow'||['strider','shinobi','shadow_charger'].includes(actorData.get(beat.id)?.kind));
    if(swift){while(beats[i+1]?.type==='move'&&beats[i+1].id===beat.id&&beats[i+1].kind==='move'&&beats[i+1].from===beat.to){beat={...beat,to:beats[++i].to};}}
-   clock+=move(beat,clock,swift);continue;
+   const other=beats[i+1];if(beat.kind==='swap'&&other?.type==='move'&&other.kind==='swap'&&other.from===beat.to&&other.to===beat.from){clock+=Math.max(move(beat,clock,false,42),move(other,clock,false,-12));i++;}else clock+=move(beat,clock,swift);continue;
   }
   if(beat.type==='scene'){const d=scene(beat,clock);latestImpact=Math.max(latestImpact,clock);clock+=d;continue;}
   if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
@@ -170,7 +183,7 @@ export function playChoreography(field,before,events,after,onImpact){
   const travel=['chain','projectile','qi','spear'].includes(attackVisual(beat));
   const contact=clock+(travel?160:80)*scale;
   let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
-  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};t+=move(m,t,leap);}
+  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};const other=beat.moves[j+1];if(other&&m.from===other.to&&m.to===other.from&&m.id!==other.id&&(m.kind==='swap'||other.kind==='swap')){t+=Math.max(move(m,t,false,42),move(other,t,false,-12));j++;}else t+=move(m,t,leap);}
   effect(beat,clock,Math.max(0,t-contact));
   if(hasNativeAttack(identities.get(beat.id),beat.tile)&&!light){const start=beat.mechanic==='charge'?t:contact;poseWindow(beat.id,'attack',Math.max(clock,start-35*scale),Math.max(100,130*scale),beat.facing);}
   beat.hits.forEach((h,i)=>{const at=(beat.mechanic==='charge'?t:contact)+i*35*scale;impact(h,at);latestImpact=Math.max(latestImpact,at);});
