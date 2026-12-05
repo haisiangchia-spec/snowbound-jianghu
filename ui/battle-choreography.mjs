@@ -1,3 +1,4 @@
+import {poseSource,hasNativeAttack} from './pose-art.mjs';
 // Presentation only: chronological traces from the resolved turn, never changes battle state.
 export const chineseTechniques=Object.freeze({
 katana:'快剑',tetsubo:'破山棍',sai:'截脉手',blade_patience:'蓄剑意',hookblade:'追魂刀',dragon_punch:'龙象劲',bo:'回身棍',back_strike:'回锋剑',swirl:'双刀横扫',twin_tessen:'两袖青蛇',spear:'刹那枪',shadow_kama:'藏月刃',nagiboku:'慈悲棍',earth_impale:'六剑阵',meteor_hammer:'御剑术',blazing_suisei:'爆裂剑气',shuriken:'飞镖',arrow:'弓射',kunai:'千针雨',mon:'金钱镖',crossbow:'连弩',grappling_hook:'红丝缚',ki_push:'气劲推掌',tanegashima:'惊雷掌',chakram:'聚魂剑',lightning:'剑开天门',scar_strike:'寻血掌',trap:'暗蒺藜',thorns:'剑障',charge:'进身斩',shadow_dash:'无影步',smoke_bomb:'烟云步',back_charge:'回身冲斩',back_shadow_dash:'逆影步',back_smoke_bomb:'逆云步',curse:'封脉印',sharp_turn:'转身斩',signature_move:'绝学',swap_toss:'逆转劲',dash:'踏云步',origin_symmetry:'归中式',mirror:'镜影步'});
@@ -51,15 +52,25 @@ export function playChoreography(field,before,events,after,onImpact){
  if(!box.length)return 0;
  const center=x=>box[x]?box[x].left-rect.left+box[x].width/2:0;
  const baseline=new Map(before.map(a=>[a.id,a.position]));
- const offsets=new Map(),tracks=new Map(),handled=new Set(),identities=new Map(before.map(a=>[a.id,a.hero])),actorData=new Map(before.map(a=>[a.id,a]));
+ const offsets=new Map(),tracks=new Map(),handled=new Set(),identities=new Map(before.map(a=>[a.id,a.hero])),actorData=new Map(before.map(a=>[a.id,a])),poseOverlays=[];
  const layer=document.createElement('div');layer.className='choreo-layer';layer.setAttribute('aria-hidden','true');field.append(layer);
  const ground=box[0].bottom-rect.top-(field.querySelector('.floor')?.getBoundingClientRect().height??18)-35;
  let clock=0;
  const scale=Math.min(1,1350/Math.max(1,beats.reduce((n,b)=>n+(b.type==='technique'?310+b.moves.length*55:90),0)));
  const mark=(className,x,y,delay,duration,txt)=>{const el=document.createElement('span');el.className=className;el.style.left=x+'px';el.style.top=y+'px';el.textContent=txt??'';layer.append(el);return {el,delay,duration};};
  const animate=(el,frames,delay,duration)=>el.animate(frames,{delay,duration,fill:'both',easing:'linear'});
- function move(b,at,light=false){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):b.kind==='swap'?-(-12):0;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
- if(light){const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';el.append(sprite.cloneNode(true));animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
+ function poseWindow(id,pose,at,duration,direction){
+  const actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),src=poseSource(identities.get(id),pose);
+  if(!sprite||!src||duration<35)return null;
+  const overlay=sprite.cloneNode(false);overlay.src=src;overlay.dataset.pose=pose;overlay.classList.add('choreo-pose');overlay.classList.toggle('left',pose!=='front'&&(direction??actorData.get(id)?.facing??1)<0);
+  overlay.style.width=sprite.offsetWidth+'px';overlay.style.height=sprite.offsetHeight+'px';actor.append(overlay);poseOverlays.push(overlay);
+  const frames=[{opacity:0,offset:0},{opacity:1,offset:.08},{opacity:1,offset:.92},{opacity:0,offset:1}];
+  overlay.animate(frames,{delay:at,duration,fill:'none',easing:'linear'});
+  sprite.animate(frames.map(f=>({...f,opacity:1-f.opacity})),{delay:at,duration,fill:'none',easing:'linear'});
+  return overlay;
+ }
+ function move(b,at,light=false){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):b.kind==='swap'?12:0;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
+ if(light){poseWindow(b.id,'air',at,duration,Math.sign(b.to-b.from));const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';const echo=sprite.cloneNode(true),air=poseSource(identities.get(b.id),'air');if(air&&echo.tagName==='IMG'){echo.src=air;echo.classList.toggle('left',b.to<b.from);}el.append(echo);animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
  function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,380,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,380);const target=actors.get(h.target)?.querySelector('.sprite');target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});onImpact?.(h.event,at);}
  function prepare(b,at){
@@ -67,8 +78,9 @@ export function playChoreography(field,before,events,after,onImpact){
   const major=b.tile==='lightning'||b.tile==='dragon_punch';
   if(!major)return 0;
   const length=150*scale,x=center(b.position),y=ground-22;
-  // Keep the side-facing painted artwork; use a brief compression/brace rather than fake a front-facing asset.
-  sprite.animate([{scale:'1 1',translate:'0 0'},{scale:'1.07 .91',translate:'0 2px',offset:.42},{scale:'1.03 1.05',translate:'0 -3px',offset:.8},{scale:'1 1',translate:'0 0'}],{delay:at,duration:length,fill:'none',easing:'ease-in-out'});
+  // Use authentic front-facing cultivation art when available, with a brace fallback for enemies.
+  const stance=poseWindow(b.id,'front',at,length)??sprite;
+  stance.animate([{scale:'1 1',translate:'0 0'},{scale:'1.07 .91',translate:'0 2px',offset:.42},{scale:'1.03 1.05',translate:'0 -3px',offset:.8},{scale:'1 1',translate:'0 0'}],{delay:at,duration:length,fill:'none',easing:'ease-in-out'});
   const {el}=mark('choreo-powerup '+(b.tile==='lightning'?'power-sword':'power-palm'),x,y,at,length);
   animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(1.4)'},{opacity:.7,transform:'translate(-50%,-50%) scale(.65)'},{opacity:0,transform:'translate(-50%,-50%) scale(.25)'}],at,length);
   return length;
@@ -124,12 +136,13 @@ export function playChoreography(field,before,events,after,onImpact){
   let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
   for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};t+=move(m,t,leap);}
   effect(beat,clock,Math.max(0,t-contact));
+  if(hasNativeAttack(identities.get(beat.id),beat.tile)&&!light){const start=beat.mechanic==='charge'?t:contact;poseWindow(beat.id,'attack',Math.max(clock,start-35*scale),Math.max(100,130*scale),beat.facing);}
   beat.hits.forEach((h,i)=>{const at=(beat.mechanic==='charge'?t:contact)+i*35*scale;impact(h,at);latestImpact=Math.max(latestImpact,at);});
   const heavy=beat.boss||['tetsubo','dragon_punch','tanegashima','lightning'].includes(beat.tile);
   clock=Math.max(clock+Math.max(150,260*scale),t,latestImpact+(heavy?90:40)*scale);
  }
  const total=Math.max(clock,240*scale,latestImpact+390);
  for(const [id,track] of tracks){const actor=actors.get(id);if(!actor)continue;const last=track.at(-1);track.push({...last,time:total});animate(actor,track.map(p=>({transform:'translate('+p.x+'px,'+p.y+'px)',offset:clamp(p.time/total,0,1)})),0,total);}
- setTimeout(()=>layer.remove(),total+30);
+ setTimeout(()=>{layer.remove();for(const pose of poseOverlays)pose.remove();},total+30);
  return {duration:Math.ceil(total+35),handled};
 }
