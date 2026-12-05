@@ -14,7 +14,8 @@ const cases=[
  {name:'qi',tiles:['ki_push'],target:3,fx:'qi',moving:'enemy'},
  {name:'combo',tiles:['arrow','grappling_hook'],target:4,fx:'chain',moving:'enemy'},
  {name:'flying-sword',tiles:['meteor_hammer'],target:3,fx:'flying-sword'},
- {name:'sword-qi',tiles:['lightning'],target:4,fx:'qi'}
+ {name:'sword-qi',tiles:['lightning'],target:4,fx:'qi'},
+ {name:'dragon-power',tiles:['dragon_punch'],target:1,fx:'qi',moving:'enemy'}
 ];
 await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true});
@@ -56,6 +57,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const names=[...new Set(live.flatMap(f=>f.bubbles.map(b=>b.text)))];
  const effects=[...new Set(live.flatMap(f=>f.effects.map(e=>e.type)))];
  const uniqueX=new Set(live.filter(f=>f.moving).map(f=>Math.round(f.moving[0])));
+ const rise=movingId?Math.max(0,...live.filter(f=>f.moving).map(f=>result.base.moving[1]-f.moving[1])):0;
  const report={test:test.name,viewport,names,effects,uniqueX:uniqueX.size,frames:result.frames.length,errors,beats,result};
  await writeFile('test-results/choreo-'+test.name+'-'+viewport.width+'.json',JSON.stringify(report,null,2));
  console.log(JSON.stringify({test:test.name,viewport,names,effects,uniqueX:uniqueX.size,frames:result.frames.length,errors}));
@@ -70,7 +72,9 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  assert(live.every(f=>f.inert),'input unlocked during choreography');
  assert(result.frames.at(-1).ms<1800,'animation exceeded responsiveness budget');
  const has=(f,k)=>f.effects.some(e=>e.type.split(' ').includes(k));
- if(test.name==='dash')assert(live.some(f=>has(f,'choreo-afterimage')),'missing lightness afterimage');
+ if(test.name==='dash'){assert(live.some(f=>has(f,'choreo-afterimage')),'missing lightness afterimage');assert(rise>12,'qinggong must leave the ground');assert(Math.abs(live.at(-1).moving[1]-result.base.moving[1])<3,'qinggong must land before render');}
+ if(['sword-qi','dragon-power'].includes(test.name)){const prep=live.find(f=>has(f,'choreo-powerup'));const release=live.find(f=>has(f,'choreo-qi'));assert(prep&&release&&prep.ms<release.ms,'major technique needs visible preparation before release');}
+ if(['pull','qi','dragon-power'].includes(test.name))assert(rise<3,'forced displacement must remain grounded');
  if(test.name==='qi')assert(live.some(f=>has(f,'qi-palm')),'missing distinct palm effect');
  if(test.name==='flying-sword')assert(live.some(f=>has(f,'choreo-flying-sword')),'missing sword projectile');
  if(test.name==='sword-qi')assert(live.some(f=>has(f,'qi-sword')),'missing sword qi');
