@@ -29,7 +29,15 @@ const at=(s,x)=>s.actors.find(a=>live(a)&&!a.airborne&&a.position===x);
 const tile=(s,id)=>s.tiles.find(t=>t.id===id)??fail('unknown tile');
 const emit=(s,type,data={})=>s.events.push({turn:s.turn,type,...data});
 function move(s,a,d){const x=a.position+d;if(x<0||x>=s.cells||at(s,x))return false; a.position=x;emit(s,'move',{id:a.id,position:x});triggerTrap(s,a);return true;}
+// Presentation trace: events only, no RNG, action or state-rule changes.
 function attack(s,a,t){
+ const before=s.actors.map(x=>({id:x.id,position:x.position,facing:x.facing,hp:x.hp}));
+ const start=s.events.length;
+ emit(s,'technique_start',{id:a.id,tile:t.kind??t.id,mechanic:t.mechanic,target:t.target,position:a.position,facing:a.facing});
+ try{return resolveAttack(s,a,t);}
+ finally{emit(s,'technique_end',{id:a.id,tile:t.kind??t.id,position:a.position,before,after:s.actors.map(x=>({id:x.id,position:x.position,facing:x.facing,hp:x.hp})),cells:s.events.slice(start).filter(e=>e.type==='attack'&&e.id===a.id).flatMap(e=>e.cells??[])});}
+}
+function resolveAttack(s,a,t){
  if(['bomb','corrupted_wave','corrupted_barrage','corrupted_pulse','corrupted_explosion'].includes(t.mechanic)){scheduleHazard(s,a,t.mechanic,{direction:t.direction??a.facing});return false;}
  if(t.mechanic==='turn_only'){a.facing*=-1;return false;}
  const modes=['damage','push','pull','swap','queue_age_bonus','hookblade','nonlethal','kunai','crossbow','chakram','mon','smoke','apply_curse','sai','flip','meteor','blazing','recoil','charge','phase','sharp_turn','swap_toss','dash','teleport','trap','thorns','signature'];const ench=t.enchantment??null;
