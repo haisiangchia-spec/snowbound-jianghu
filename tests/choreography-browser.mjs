@@ -1,5 +1,11 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {inflateSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {posePixels} from '../ui/pose-data.mjs';
+const assetHashes={wanderer:'def331916d0cfd25359e28705d77c9715509b9b9678360f6149ea78722c26405',ronin:'3ee59741f2c6936618d75c81564cfe271e909c5414b093480f9009805f0198f5',shadow:'a3f481279fcd7db06c7eec3df8c4cdc24556dd7c6626260b642938277ec6b2d7',jujitsuka:'0b03eec6112f763525347f6901109267d5adc05877554b3d2c89ce4fff3c36a1',chain_master:'b27b2b3d11b10debdf1be54d40c9998cdbddf71c72362dbe1287644319f48506'};
+for(const [hero,encoded] of Object.entries(posePixels)){const bytes=inflateSync(Buffer.from(encoded,'base64'));assert.equal(bytes.length,15360);assert.equal(createHash('sha256').update(bytes).digest('hex'),assetHashes[hero],hero+' pose integrity');}
+console.log('Pose asset integrity: 20 frames verified');
 import {mkdir,writeFile} from 'node:fs/promises';
 import {beginRun,newProfile,profileStep} from '../engine/profile.mjs';
 import {config} from '../ui/campaign-config.mjs';
@@ -13,9 +19,11 @@ const cases=[
  {name:'pull',tiles:['grappling_hook'],target:4,fx:'chain',moving:'enemy'},
  {name:'qi',tiles:['ki_push'],target:3,fx:'qi',moving:'enemy'},
  {name:'combo',tiles:['arrow','grappling_hook'],target:4,fx:'chain',moving:'enemy'},
- {name:'flying-sword',tiles:['meteor_hammer'],target:3,fx:'flying-sword'},
+ {name:'flying-sword',hero:'chain_master',tiles:['meteor_hammer'],target:3,fx:'flying-sword',pose:'attack'},
  {name:'sword-qi',tiles:['lightning'],target:4,fx:'qi'},
- {name:'dragon-power',tiles:['dragon_punch'],target:1,fx:'qi',moving:'enemy'}
+ {name:'dragon-power',hero:'jujitsuka',tiles:['dragon_punch'],target:1,fx:'qi',moving:'enemy',pose:'attack'},
+ {name:'spear-pose',hero:'ronin',tiles:['spear'],target:2,fx:'spear-thrust',pose:'attack'},
+ {name:'twin-blade-pose',hero:'shadow',tiles:['swirl'],target:1,fx:'twin-edge',pose:'attack'}
 ];
 await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true});
@@ -25,7 +33,8 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const page=await browser.newPage({viewport});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('Combat choreography'))errors.push(m.text())});
  try{
- const session=beginRun(newProfile(),{hero:'wanderer',day:1,seed:42,config});
+ const profile=newProfile(),hero=test.hero??'wanderer';if(!profile.heroes.includes(hero))profile.heroes.push(hero);
+ const session=beginRun(profile,{hero,day:1,seed:42,config});
  const b=session.run.battle,p=b.actors[0],e=b.actors.find(a=>a.side==='enemy');
  assert(b.cells>=5&&e);
  b.actors=[p,e];p.position=0;p.facing=1;e.position=test.target;e.hp=20;e.initialHp=20;e.intent={type:'wait'};e.heavy=false;e.airborne=false;e.offstage=false;b.turn=1;
@@ -38,6 +47,8 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  await page.addInitScript(({key,save})=>localStorage.setItem(key,save),{key:SAVE_KEY,save});
  await page.goto('http://127.0.0.1:8765/');
  await page.locator('.field').waitFor();await page.evaluate(()=>document.fonts.ready);
+ assert.equal(await page.locator('[data-actor="player"] .sprite').getAttribute('data-pose'),'ready','ready art must be loaded');
+ const readySize=await page.locator('[data-actor="player"] .sprite').evaluate(el=>[el.offsetWidth,el.offsetHeight]);
  const result=await page.evaluate(async({movingId,enemyId})=>{
  const game=document.querySelector('#game'),field=game.querySelector('.field'),frames=[];
  const actor=id=>[...field.querySelectorAll('[data-actor]')].find(a=>a.dataset.actor===id)?.querySelector('button[data-info]');
@@ -47,7 +58,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  while(performance.now()-start<2200){
   const layer=field.querySelector('.choreo-layer');
   const visible=el=>Number(getComputedStyle(el).opacity)>.15;
-  frames.push({ms:Math.round(performance.now()-start),connected:field.isConnected,layer:!!layer,inert:game.inert,moving:rect(actor(movingId)),field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),bubbles:[...field.querySelectorAll('.choreo-callout')].filter(visible).map(el=>({text:el.textContent,rect:rect(el),writing:getComputedStyle(el).writingMode})),effects:[...field.querySelectorAll('.choreo-layer>span:not(.choreo-callout)')].filter(visible).map(el=>({type:el.className,rect:rect(el)}))});
+  frames.push({ms:Math.round(performance.now()-start),connected:field.isConnected,layer:!!layer,inert:game.inert,moving:rect(actor(movingId)),field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),bubbles:[...field.querySelectorAll('.choreo-callout')].filter(visible).map(el=>({text:el.textContent,rect:rect(el),writing:getComputedStyle(el).writingMode})),poses:[...field.querySelectorAll('[data-actor="player"] .choreo-pose')].filter(visible).map(el=>({name:el.dataset.pose,loaded:el.complete&&el.naturalWidth>0,size:[el.offsetWidth,el.offsetHeight]})),effects:[...field.querySelectorAll('.choreo-layer>span:not(.choreo-callout)')].filter(visible).map(el=>({type:el.className,rect:rect(el)}))});
   if(!field.isConnected&&!game.inert)break;
   await new Promise(requestAnimationFrame);
  }
@@ -58,9 +69,10 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const effects=[...new Set(live.flatMap(f=>f.effects.map(e=>e.type)))];
  const uniqueX=new Set(live.filter(f=>f.moving).map(f=>Math.round(f.moving[0])));
  const rise=movingId?Math.max(0,...live.filter(f=>f.moving).map(f=>result.base.moving[1]-f.moving[1])):0;
- const report={test:test.name,viewport,names,effects,uniqueX:uniqueX.size,frames:result.frames.length,errors,beats,result};
+ const poses=[...new Set(live.flatMap(f=>f.poses.map(p=>p.name)))];
+ const report={test:test.name,viewport,names,effects,poses,uniqueX:uniqueX.size,rise,frames:result.frames.length,errors,beats,result};
  await writeFile('test-results/choreo-'+test.name+'-'+viewport.width+'.json',JSON.stringify(report,null,2));
- console.log(JSON.stringify({test:test.name,viewport,names,effects,uniqueX:uniqueX.size,frames:result.frames.length,errors}));
+ console.log(JSON.stringify({test:test.name,viewport,names,effects,poses,uniqueX:uniqueX.size,rise,frames:result.frames.length,errors}));
  assert(live.length>2,'animation frames');
  for(const k of test.tiles)assert(names.includes(chineseTechniques[k]),'missing callout '+k);
  assert(live.flatMap(f=>f.bubbles).every(b=>b.writing==='vertical-rl'),'vertical writing');
@@ -69,6 +81,11 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  for(const f of live)for(const k of ['field','commands','dock'])assert(f[k].every((v,i)=>Math.abs(v-result.base[k][i])<=1),'layout shift '+k);
  assert(result.scrollWidth<=result.viewport+1,'horizontal overflow');
  assert.equal(errors.length,0);
+ for(const frame of live)for(const pose of frame.poses){assert(pose.loaded,'pose failed to decode');assert.deepEqual(pose.size,readySize,'pose slot dimensions changed');}
+ if(test.pose)assert(poses.includes(test.pose),'missing character attack pose');
+ if(test.name==='dash')assert(poses.includes('air'),'missing airborne artwork');
+ if(['sword-qi','dragon-power'].includes(test.name))assert(poses.includes('front'),'missing front cultivation artwork');
+ assert.equal(await page.locator('[data-actor="player"] .sprite').getAttribute('data-pose'),'idle','original idle pose must return');
  assert(live.every(f=>f.inert),'input unlocked during choreography');
  assert(result.frames.at(-1).ms<1800,'animation exceeded responsiveness budget');
  const has=(f,k)=>f.effects.some(e=>e.type.split(' ').includes(k));
