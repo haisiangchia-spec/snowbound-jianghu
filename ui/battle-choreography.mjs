@@ -4,6 +4,10 @@ katana:'快剑',tetsubo:'破山棍',sai:'截脉手',blade_patience:'蓄剑意',h
 const innate={wanderer:'诡步',ronin:'枪震',shadow:'白狐步',jujitsuka:'龙象摔',chain_master:'飞剑移位'};
 const projectile=new Set(['arrow','crossbow','shuriken','kunai','mon','meteor_hammer','chakram']);
 const qi=new Set(['ki_push','tanegashima','lightning','blazing_suisei','earth_impale','scar_strike','curse','dragon_punch']);
+// Cosmetic identities complement the actual technique; they never add a hit or change its range.
+export const martialStyles=Object.freeze({
+ wanderer:'adaptive',ronin:'spear',shadow:'twin-blade',jujitsuka:'dragon-elephant',chain_master:'sword-god'
+});
 const movement=new Set(['move','displace','swap']);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function choreographyPlan(before,events,after){
@@ -33,7 +37,7 @@ export function playChoreography(field,before,events,after,onImpact){
  if(!box.length)return 0;
  const center=x=>box[x]?box[x].left-rect.left+box[x].width/2:0;
  const baseline=new Map(before.map(a=>[a.id,a.position]));
- const offsets=new Map(),tracks=new Map(),handled=new Set();
+ const offsets=new Map(),tracks=new Map(),handled=new Set(),identities=new Map(before.map(a=>[a.id,a.hero]));
  const layer=document.createElement('div');layer.className='choreo-layer';layer.setAttribute('aria-hidden','true');field.append(layer);
  const ground=box[0].bottom-rect.top-(field.querySelector('.floor')?.getBoundingClientRect().height??18)-35;
  let clock=0;
@@ -45,23 +49,43 @@ export function playChoreography(field,before,events,after,onImpact){
  return duration;}
  function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,380,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,380);const target=actors.get(h.target)?.querySelector('.sprite');target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});onImpact?.(h.event,at);}
  function effect(b,at,moveTime){
-  const x=center(b.position),y=ground-30,actor=actors.get(b.id);
+  const x=center(b.position),y=ground-30,actor=actors.get(b.id),style=martialStyles[identities.get(b.id)];
   const bubble=mark('choreo-callout',x,y-50,at,220*scale,chinese(b));
+  if(style)bubble.el.dataset.martialStyle=style;
   animate(bubble.el,[{opacity:0,transform:'translate(-50%,-100%) scale(.85)'},{opacity:1,transform:'translate(-50%,-100%) scale(1)'},{opacity:1},{opacity:0}],at,Math.max(150,230*scale));
   const targets=b.cells.length?b.cells:[clamp(b.position+(b.facing??1),0,box.length-1)];
   const kind=b.mechanic==='pull'?'chain':projectile.has(b.tile)?'projectile':qi.has(b.tile)||b.mechanic==='push'?'qi':b.mechanic==='damage'&&targets.some(t=>Math.abs(t-b.position)>2)?'projectile':'slash';
   for(const t of targets){if(t===b.position||!box[t])continue;const dx=center(t)-x;
+   // Local wind-up accents are distinct from the shared mechanical attack visual.
+   if(style==='spear'&&['spear','shadow_kama','katana'].includes(b.tile)){
+    const {el}=mark('choreo-spear-thrust',Math.min(x,center(t)),y,at,160*scale);el.style.width=Math.abs(dx)+'px';el.style.transformOrigin=dx>0?'left':'right';el.style.setProperty('--direction',dx>0?1:-1);
+    el.innerHTML='<svg viewBox="0 0 120 16" preserveAspectRatio="none"><path d="M3 8H108" stroke="#444" stroke-width="2"/><path d="M105 3L120 8L105 13L109 8Z" fill="#222"/></svg>';
+    animate(el,[{opacity:0,transform:'scaleX(.2)'},{opacity:.9,transform:'scaleX(1)'},{opacity:0,transform:'scaleX(.25)'}],at+20*scale,Math.max(110,155*scale));
+   }
+   if(style==='twin-blade'&&kind==='slash'&&!['dash','teleport','phase','trap','thorns','swap_toss'].includes(b.mechanic)){
+    const {el}=mark('choreo-twin-edge',center(t),y,at,150*scale);
+    animate(el,[{opacity:0,transform:'rotate(30deg) scale(.5)'},{opacity:.85,transform:'rotate(5deg) scale(1)'},{opacity:0,transform:'rotate(-25deg) scale(1.15)'}],at+50*scale,Math.max(100,150*scale));
+   }
+   if(style==='dragon-elephant'&&['dragon_punch','scar_strike','ki_push','tanegashima','tetsubo'].includes(b.tile)){
+    const {el}=mark('choreo-earth-impact',center(t),ground+22,at,180*scale);
+    animate(el,[{opacity:0,transform:'translateX(-50%) scale(.3)'},{opacity:.8,transform:'translateX(-50%) scale(1)'},{opacity:0,transform:'translateX(-50%) scale(1.5)'}],at+160*scale,Math.max(100,180*scale));
+   }
+   if(style==='adaptive'&&kind==='slash'&&!['dash','teleport','phase','trap','thorns','swap_toss'].includes(b.mechanic)){
+    const {el}=mark('choreo-ink-edge',center(t),y,at,120*scale);
+    animate(el,[{opacity:0,transform:'rotate(-40deg) scaleX(.3)'},{opacity:.85,transform:'rotate(-25deg) scaleX(1)'},{opacity:0,transform:'rotate(-10deg) scaleX(1.2)'}],at+40*scale,Math.max(90,135*scale));
+   }
+
    if(kind==='chain'){const {el}=mark('choreo-chain',Math.min(x,center(t)),y,at,180*scale);el.style.width=Math.abs(dx)+'px';const end=b.moves.filter(m=>m.from===t||m.id===b.hits.find(h=>h.position===t)?.target).at(-1)?.to??t;const ratio=Math.abs(center(end)-x)/Math.abs(dx);const stretch=140*scale, retract=Math.max(80,moveTime);el.style.transformOrigin=dx>0?'left':'right';animate(el,[{opacity:0,transform:'scaleX(.05)',offset:0},{opacity:1,transform:'scaleX(1)',offset:stretch/(stretch+retract)},{opacity:1,transform:'scaleX('+ratio+')',offset:.98},{opacity:0,transform:'scaleX('+ratio+')',offset:1}],at+20*scale,stretch+retract);}
-   else if(kind==='projectile'){const {el}=mark('choreo-projectile',x,y,at,160*scale);if(['meteor_hammer','chakram'].includes(b.tile)){el.classList.add('choreo-flying-sword');el.innerHTML='<svg viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#111" stroke-width="1.4"/></svg>';el.style.setProperty('--direction',dx<0?-1:1);}animate(el,[{opacity:0,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX('+dx+'px)'},{opacity:0,transform:'translateX('+dx+'px)'}],at+25*scale,Math.max(100,175*scale));}
+   else if(kind==='projectile'){const {el}=mark('choreo-projectile',x,y,at,160*scale);if(['meteor_hammer','chakram'].includes(b.tile)){el.classList.add('choreo-flying-sword');el.innerHTML='<svg viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#111" stroke-width="1.4"/></svg>';el.style.setProperty('--direction',dx<0?-1:1);if(style==='sword-god'){el.classList.add('choreo-sword-god');el.insertAdjacentHTML('beforeend','<svg class="sword-echo" viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#777" stroke-width="1"/></svg>');}}animate(el,[{opacity:0,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX('+dx+'px)'},{opacity:0,transform:'translateX('+dx+'px)'}],at+25*scale,Math.max(100,175*scale));}
    else if(kind==='qi'){const {el}=mark('choreo-qi',x,y,at,180*scale);el.classList.add(['lightning','blazing_suisei','earth_impale'].includes(b.tile)?'qi-sword':['ki_push','tanegashima','dragon_punch','scar_strike'].includes(b.tile)?'qi-palm':'qi-seal');animate(el,[{opacity:0,transform:'translateX(0) scale(.3)'},{opacity:.9,transform:'translateX('+dx*.4+'px) scale(.8)'},{opacity:.8,transform:'translateX('+dx+'px) scale(1.2)'},{opacity:0,transform:'translateX('+dx+'px) scale(1.6)'}],at+20*scale,Math.max(120,210*scale));}
    else if(!['dash','teleport','phase','trap','thorns','swap_toss'].includes(b.mechanic)){const {el}=mark('choreo-cut',center(t),y,at,130*scale);animate(el,[{opacity:0,transform:'rotate(-35deg) scale(.3)'},{opacity:1,transform:'rotate(-20deg) scale(1)'},{opacity:0,transform:'rotate(15deg) scale(1.3)'}],at+45*scale,Math.max(90,150*scale));}
   }
  }
  let latestImpact=0;
  for(const beat of beats){
-  if(beat.type==='move'){clock+=move(beat,clock);continue;}
+  if(beat.type==='move'){clock+=move(beat,clock,identities.get(beat.id)==='shadow'&&beat.kind==='move');continue;}
   if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
-  const light=['dash','phase','teleport','smoke'].includes(beat.mechanic);
+  const light=['dash','phase','teleport','smoke'].includes(beat.mechanic)||beat.tile==='innate:shadow';
   const travel=beat.mechanic==='pull'||projectile.has(beat.tile)||qi.has(beat.tile)||beat.mechanic==='push';
   const contact=clock+(travel?160:80)*scale;
   let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
