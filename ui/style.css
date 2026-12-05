@@ -71,3 +71,20 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 
 /* Enemy and boss callouts deliberately invert the player's white callout treatment. */
 .choreo-callout.enemy-callout{color:#fff;background:#333;text-shadow:none}.choreo-callout.boss-callout{background:#111;color:#fff;font-size:clamp(14px,2.2vw,19px)}.choreo-hazard-cast{width:62px;height:62px;border:2px dashed #444;border-radius:50%;box-shadow:0 0 0 5px #aaa4,inset 0 0 0 7px #aaa3;background:radial-gradient(circle,transparent 25%,#7773 27%,transparent 40%);transform:translate(-50%,-50%)}
+
+/* Breathing and stances use individual transforms so facing and movement transforms remain independent. */
+@keyframes living-breath{0%,100%{scale:1 1;translate:0 0}48%{scale:1.012 1.025;translate:0 -.65px}68%{scale:1.008 1.018;translate:0 -.4px}}
+@keyframes living-heavy{0%,100%{scale:1 1;translate:0 0}55%{scale:1.008 1.018;translate:0 -.5px}}
+@keyframes living-hover{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@keyframes living-preparation{0%,100%{scale:1.035 .955;translate:0 1px}55%{scale:1.045 .975;translate:0 -.5px}}
+.field .actor>button[data-info]>.sprite{transform-origin:center bottom;animation-delay:var(--idle-delay,0ms)}
+.field .actor[data-idle="breath"]>button[data-info]>.sprite{animation:living-breath 2.15s ease-in-out infinite var(--idle-delay,0ms)}
+.field .actor[data-idle="heavy"]>button[data-info]>.sprite{animation:living-heavy 3.1s ease-in-out infinite var(--idle-delay,0ms)}
+.field .actor[data-idle="float"]>button[data-info]>.sprite{animation:living-hover 2.6s ease-in-out infinite var(--idle-delay,0ms)}
+.field:not(:has(.choreo-layer)) .actor:not([data-idle="still"]):not([data-idle="float"]):is([data-preparing="major"],[data-preparing="enemy"])>button[data-info]>.sprite{animation:living-preparation 1.65s ease-in-out infinite var(--idle-delay,0ms)}
+.field .actor[data-idle="still"]>button[data-info]>.sprite,.field:has(.choreo-layer) .actor>button[data-info]>.sprite{animation:none}
+.choreo-powerup{width:56px;height:56px;border:1px solid #444;border-radius:50%;box-shadow:0 0 0 5px #8883,0 0 0 11px #aaa2;background:radial-gradient(circle,transparent 30%,#7772 45%,transparent 65%);transform:translate(-50%,-50%)}
+.choreo-powerup.power-sword{border-radius:50% 35% 50% 35%;border-style:dashed;box-shadow:0 0 0 4px #8884,0 0 0 10px #aaa3}
+.choreo-powerup.power-palm{border:3px double #333;box-shadow:0 0 0 5px #8884,inset 0 0 0 5px #aaa3}
+@media(max-width:600px){.choreo-powerup{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){.field .actor[data-idle]>button[data-info]>.sprite,.field:not(:has(.choreo-layer)) .actor[data-preparing]>button[data-info]>.sprite{animation:none!important;translate:none;scale:none}}
