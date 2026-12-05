@@ -88,3 +88,7 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 .choreo-powerup.power-palm{border:3px double #333;box-shadow:0 0 0 5px #8884,inset 0 0 0 5px #aaa3}
 @media(max-width:600px){.choreo-powerup{width:42px;height:42px}}
 @media(prefers-reduced-motion:reduce){.field .actor[data-idle]>button[data-info]>.sprite,.field:not(:has(.choreo-layer)) .actor[data-preparing]>button[data-info]>.sprite{animation:none!important;translate:none;scale:none}}
+
+/* Fixed pose slot: transparent artwork never changes the button, planning stack or grid dimensions. */
+.field .actor>button[data-info]>.choreo-pose{position:absolute;left:50%;bottom:0;translate:-50% 0;opacity:0;pointer-events:none;animation:none;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+@media(prefers-reduced-motion:reduce){.field .actor>button[data-info]>.choreo-pose{display:none}}
