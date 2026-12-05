@@ -12,7 +12,9 @@ const cases=[
  {name:'arrow',tiles:['arrow'],target:4,fx:'projectile'},
  {name:'pull',tiles:['grappling_hook'],target:4,fx:'chain',moving:'enemy'},
  {name:'qi',tiles:['ki_push'],target:3,fx:'qi',moving:'enemy'},
- {name:'combo',tiles:['arrow','grappling_hook'],target:4,fx:'chain',moving:'enemy'}
+ {name:'combo',tiles:['arrow','grappling_hook'],target:4,fx:'chain',moving:'enemy'},
+ {name:'flying-sword',tiles:['meteor_hammer'],target:3,fx:'flying-sword'},
+ {name:'sword-qi',tiles:['lightning'],target:4,fx:'qi'}
 ];
 await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({headless:true});
@@ -60,11 +62,29 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  assert(live.length>2,'animation frames');
  for(const k of test.tiles)assert(names.includes(chineseTechniques[k]),'missing callout '+k);
  assert(live.flatMap(f=>f.bubbles).every(b=>b.writing==='vertical-rl'),'vertical writing');
- if(test.fx)assert(effects.includes('choreo-'+test.fx),'missing effect');
+ if(test.fx)assert(effects.some(e=>e.split(' ').includes('choreo-'+test.fx)),'missing effect');
  if(movingId)assert(uniqueX.size>=4,'sprite did not travel continuously');
  for(const f of live)for(const k of ['field','commands','dock'])assert(f[k].every((v,i)=>Math.abs(v-result.base[k][i])<=1),'layout shift '+k);
  assert(result.scrollWidth<=result.viewport+1,'horizontal overflow');
  assert.equal(errors.length,0);
+ assert(live.every(f=>f.inert),'input unlocked during choreography');
+ assert(result.frames.at(-1).ms<1800,'animation exceeded responsiveness budget');
+ const has=(f,k)=>f.effects.some(e=>e.type.split(' ').includes(k));
+ if(test.name==='dash')assert(live.some(f=>has(f,'choreo-afterimage')),'missing lightness afterimage');
+ if(test.name==='qi')assert(live.some(f=>has(f,'qi-palm')),'missing distinct palm effect');
+ if(test.name==='flying-sword')assert(live.some(f=>has(f,'choreo-flying-sword')),'missing sword projectile');
+ if(test.name==='sword-qi')assert(live.some(f=>has(f,'qi-sword')),'missing sword qi');
+ if(['arrow','pull','combo','flying-sword','sword-qi'].includes(test.name)){
+  const first=live.find(f=>has(f,'choreo-impact'));
+  assert(first,'missing synchronized impact');
+  assert(live.some(f=>f.ms<=first.ms&&f.effects.some(e=>/choreo-projectile|choreo-chain|choreo-qi/.test(e.type))),'impact occurred before attack visual');
+  assert(!result.frames.some(f=>!f.connected&&has(f,'choreo-impact')),'impact persisted after scene replacement');
+ }
+ if(test.name==='pull'){
+  const moving=live.filter(f=>f.moving&&Math.abs(f.moving[0]-result.base.moving[0])>2);
+  assert(moving.some(f=>has(f,'choreo-chain')),'chain disappeared before enemy moved');
+ }
+
  // Recreate the turn and capture an animation frame for visual review.
  await page.reload();await page.locator('.field').waitFor();await page.evaluate(()=>document.fonts.ready);
  await page.locator('[data-action="execute"]').click();await page.waitForTimeout(100);
