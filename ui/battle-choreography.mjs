@@ -13,8 +13,8 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function choreographyPlan(before,events,after){
  const positions=new Map(before.map(a=>[a.id,a.position])),beats=[];
  let active=null;
- function shift(id,to,kind='move',list=beats){const from=positions.get(id);if(!Number.isInteger(from)||!Number.isInteger(to)||from===to)return;list.push({type:'move',id,from,to,kind});positions.set(id,to);}
- function moveEvent(e,list){if(e.type==='swap'){const a=positions.get(e.id),b=positions.get(e.target);shift(e.id,b,'swap',list);shift(e.target,a,'swap',list);}else shift(e.id,e.position,e.type,list);}
+ function shift(id,to,kind='move',list=beats,light=false){const from=positions.get(id);if(!Number.isInteger(from)||!Number.isInteger(to)||from===to)return;list.push({type:'move',id,from,to,kind,light});positions.set(id,to);}
+ function moveEvent(e,list){if(e.type==='swap'){const a=positions.get(e.id),b=positions.get(e.target);shift(e.id,b,'swap',list);shift(e.target,a,'swap',list);}else shift(e.id,e.position,e.type,list,!!e.light);}
  for(const e of events){
   if(e.type==='technique_start'){active={...e,type:'technique',moves:[],hits:[],cells:[]};continue;}
   if(e.type==='technique_end'&&active){
@@ -51,17 +51,28 @@ export function playChoreography(field,before,events,after,onImpact){
  if(!box.length)return 0;
  const center=x=>box[x]?box[x].left-rect.left+box[x].width/2:0;
  const baseline=new Map(before.map(a=>[a.id,a.position]));
- const offsets=new Map(),tracks=new Map(),handled=new Set(),identities=new Map(before.map(a=>[a.id,a.hero]));
+ const offsets=new Map(),tracks=new Map(),handled=new Set(),identities=new Map(before.map(a=>[a.id,a.hero])),actorData=new Map(before.map(a=>[a.id,a]));
  const layer=document.createElement('div');layer.className='choreo-layer';layer.setAttribute('aria-hidden','true');field.append(layer);
  const ground=box[0].bottom-rect.top-(field.querySelector('.floor')?.getBoundingClientRect().height??18)-35;
  let clock=0;
  const scale=Math.min(1,1350/Math.max(1,beats.reduce((n,b)=>n+(b.type==='technique'?310+b.moves.length*55:90),0)));
  const mark=(className,x,y,delay,duration,txt)=>{const el=document.createElement('span');el.className=className;el.style.left=x+'px';el.style.top=y+'px';el.textContent=txt??'';layer.append(el);return {el,delay,duration};};
  const animate=(el,frames,delay,duration)=>el.animate(frames,{delay,duration,fill:'both',easing:'linear'});
- function move(b,at,light=false){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];track.push({time:at,x:from,y:0},{time:at+duration*.5,x:(from+to)/2,y:b.kind==='swap'?-12:0},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
- if(light){const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top,at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';el.append(sprite.cloneNode(true));animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
+ function move(b,at,light=false){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):b.kind==='swap'?-(-12):0;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
+ if(light){const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';el.append(sprite.cloneNode(true));animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
  function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,380,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,380);const target=actors.get(h.target)?.querySelector('.sprite');target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});onImpact?.(h.event,at);}
+ function prepare(b,at){
+  const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite');if(!sprite)return 0;
+  const major=b.tile==='lightning'||b.tile==='dragon_punch';
+  if(!major)return 0;
+  const length=150*scale,x=center(b.position),y=ground-22;
+  // Keep the side-facing painted artwork; use a brief compression/brace rather than fake a front-facing asset.
+  sprite.animate([{scale:'1 1',translate:'0 0'},{scale:'1.07 .91',translate:'0 2px',offset:.42},{scale:'1.03 1.05',translate:'0 -3px',offset:.8},{scale:'1 1',translate:'0 0'}],{delay:at,duration:length,fill:'none',easing:'ease-in-out'});
+  const {el}=mark('choreo-powerup '+(b.tile==='lightning'?'power-sword':'power-palm'),x,y,at,length);
+  animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(1.4)'},{opacity:.7,transform:'translate(-50%,-50%) scale(.65)'},{opacity:0,transform:'translate(-50%,-50%) scale(.25)'}],at,length);
+  return length;
+ }
  function effect(b,at,moveTime){
   const x=center(b.position),y=ground-30,actor=actors.get(b.id),style=martialStyles[identities.get(b.id)];
   const bubble=mark('choreo-callout',x,y-50,at,220*scale,chinese(b));
@@ -98,14 +109,20 @@ export function playChoreography(field,before,events,after,onImpact){
   }
  }
  let latestImpact=0;
- for(const beat of beats){
-  if(beat.type==='move'){clock+=move(beat,clock,identities.get(beat.id)==='shadow'&&beat.kind==='move');continue;}
+ for(let i=0;i<beats.length;i++){
+  let beat=beats[i];
+  if(beat.type==='move'){
+   const swift=beat.light||beat.kind==='move'&&(identities.get(beat.id)==='shadow'||['strider','shinobi','shadow_charger'].includes(actorData.get(beat.id)?.kind));
+   if(swift){while(beats[i+1]?.type==='move'&&beats[i+1].id===beat.id&&beats[i+1].kind==='move'&&beats[i+1].from===beat.to){beat={...beat,to:beats[++i].to};}}
+   clock+=move(beat,clock,swift);continue;
+  }
   if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
   const light=['dash','phase','teleport','smoke'].includes(beat.mechanic)||beat.tile==='innate:shadow';
+  clock+=prepare(beat,clock);
   const travel=['chain','projectile','qi','spear'].includes(attackVisual(beat));
   const contact=clock+(travel?160:80)*scale;
   let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
-  for(const m of beat.moves)t+=move(m,t,light);
+  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};t+=move(m,t,leap);}
   effect(beat,clock,Math.max(0,t-contact));
   beat.hits.forEach((h,i)=>{const at=(beat.mechanic==='charge'?t:contact)+i*35*scale;impact(h,at);latestImpact=Math.max(latestImpact,at);});
   const heavy=beat.boss||['tetsubo','dragon_punch','tanegashima','lightning'].includes(beat.tile);
