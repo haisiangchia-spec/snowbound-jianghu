@@ -52,3 +52,22 @@ for(const hero of order)for(let day=1;day<=7;day++)for(const region of regionIds
  dialogues++;
 }
 console.log(JSON.stringify({branches,briefings,distinctEndings:endings.size,dialogues,status:'pass'}));
+
+// Repeated encounter briefings must not repeat regional arrivals or lose archived observations.
+const {encounterContext,routeDiscoveries,trialStages}=await import('../ui/story-context.mjs');
+let pacingChecks=0;
+for(const hero of order)for(let day=1;day<=7;day++)for(const region of regionIds){
+ const run={hero,day,region,level:1,boss:null,history:[]};
+ const arrival=encounterContext(run);
+ assert(arrival.newRegion&&arrival.arrival&&arrival.localSpeech);
+ assert.equal(arrival.trialStage,trialStages[day-1]);
+ const inner={...run,level:2,history:[{region,level:1,boss:null}]};
+ const next=encounterContext(inner);
+ assert(!next.newRegion&&next.arrival===null&&next.localSpeech===null);
+ assert(next.progress&&next.reason);
+ const archive=routeDiscoveries(inner);
+ assert.equal(archive.length,1);
+ assert.equal(archive[0].text,arrival.arrival);
+ pacingChecks++;
+}
+console.log(JSON.stringify({pacingChecks,status:'pass'}));
