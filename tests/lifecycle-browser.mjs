@@ -42,7 +42,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  if(deathId&&!enemy)throw Error('Missing exact death target '+deathId);const base=measure(),start=performance.now();game.querySelector('[data-action="'+input.type+'"]').click();
  function frame(){
   const effects=[...field.querySelectorAll('.choreo-event,.choreo-emergence')].filter(el=>Number(getComputedStyle(el).opacity)>.15).map(el=>el.className);
-  frames.push({ms:performance.now()-start,connected:field.isConnected,inert:game.inert,layout:measure(),effects,enemyOpacity:enemy?Number(getComputedStyle(enemy).opacity)*Number(getComputedStyle(enemy.closest('button')).opacity):null,deathMarker:enemy?.closest('button')?.dataset.defeated??null});
+  frames.push({ms:performance.now()-start,connected:field.isConnected,inert:game.inert,layout:measure(),effects,enemyOpacity:enemy?Number(getComputedStyle(enemy).opacity)*Number(getComputedStyle(enemy.closest('button')).opacity)*Number(getComputedStyle(enemy.closest('.actor')).opacity):null,deathMarker:enemy?.closest('.actor')?.dataset.defeated??null,enemyFoot:enemy?enemy.getBoundingClientRect().bottom:null,enemyFloor:enemy?.closest('.cell')?.querySelector('.floor')?.getBoundingClientRect().top??null,spawn:[...field.querySelectorAll('.choreo-emergence')].filter(el=>Number(getComputedStyle(el).opacity)>.05).map(el=>({bottom:el.querySelector('img').getBoundingClientRect().bottom,floor:field.querySelectorAll('.cell')[Number(el.dataset.cell)]?.querySelector('.floor')?.getBoundingClientRect().top,loaded:el.querySelector('img').complete&&el.querySelector('img').naturalWidth>0}))});
   if(!field.isConnected&&!game.inert||performance.now()-start>2100){resolve({base,frames});return;}requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
  }),{input,name,deathId:events.find(e=>e.type==='death')?.target??null});
@@ -52,7 +52,8 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  assert.equal(errors.length,0);
  if(desired[name])assert(effects.some(e=>e.split(' ').includes(desired[name])),'missing '+desired[name]);
  if(['summon','reinforcement'].includes(name))assert(effects.includes('choreo-emergence'),'missing reinforcement sprite');
- if(['defeat','reinforcement'].includes(name))assert(live.some(f=>f.enemyOpacity!==null&&f.enemyOpacity<.1),'defeated sprite did not fade; min='+Math.min(...live.map(f=>f.enemyOpacity??1))+' events='+JSON.stringify(events));
+ if(['defeat','reinforcement'].includes(name)){const hidden=live.findIndex(f=>f.enemyOpacity!==null&&f.enemyOpacity<.1);assert(hidden>=0,'defeated sprite did not fade; min='+Math.min(...live.map(f=>f.enemyOpacity??1)));assert(live.slice(hidden).every(f=>f.enemyOpacity<.1),'defeated sprite flashed back');assert(live.filter(f=>f.enemyOpacity>.05).every(f=>f.enemyFoot<=f.enemyFloor+2),'dying sprite crossed floor');}
+ for(const f of live)for(const s of f.spawn){assert(Number.isFinite(s.floor)&&s.bottom<=s.floor+2,'emerging sprite crossed floor');assert(s.loaded,'visible emerging sprite not decoded');}
  for(const f of live)for(let j=0;j<3;j++)if(f.layout[j]&&result.base[j])assert(f.layout[j].every((v,i)=>Math.abs(v-result.base[j][i])<=1),'unexpected layout shift');
  assert(result.frames.at(-1).ms<1800,'animation exceeded pacing budget');
  console.log(JSON.stringify({name,viewport,effects,elapsed:Math.round(result.frames.at(-1).ms),errors}));
