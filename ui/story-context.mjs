@@ -90,22 +90,40 @@ const leads=[
 ['the source of the settlement’s qi disturbance','the researchers who examined your constitution','the captive gifted martial artist','the storage formation identified in the evidence','the handler seeking your cooperation','the laboratory named by the rescued captives','the unstable central anchor'],
 ['the transmission relay indicated by the fragment','the source of the second relay’s instructions','an older design to compare with the recovered diagrams','the intermediary who demands an end to the inquiry','the correspondence held at the relay','Wang Xianzhi’s proposed containment','Wang Xianzhi’s test and the remaining guardian']
 ];
-const approach=[
-['A patrol watches the road. Following the lead openly means passing its checkpoint.','The narrow paths offer concealment, but armed sentries control the passage.','The frontier road is watched by armed escorts. They bar further pursuit.','The landing controls passage along the water. Its guards refuse entry.','The outer courtyard is guarded; the inner route lies beyond it.','A passage through the ruins is occupied by a hostile detachment.','The keepers control access to the secluded halls.','The entrance to the old training grounds is watched.','The estate’s outer guards bar access to its master.','A controlled entrance separates the public grounds from the inner compound.','The courtyard escort will not allow passage without permission.','The outer defenders hold the approach to the operation’s leader.','The remaining guardian bars the inner chamber.'],
+// Pacing is derived from existing history, never from a separate saved clock.
+export const trialStages=['First lead','Follow the trail','Widen the inquiry','Personal turning point','Confront the cost','Close in on the source','Resolve the chapter'];
+const closing=[
+ 'The records are within reach. Secure them before the keeper can remove them.',
+ 'Reach the people or records the operation is holding.',
+ 'The custodian stands between Nangong and the evidence she needs.',
+ 'Reach the source of the danger without abandoning those caught in it.',
+ 'The last obstruction stands between Deng and the answer he seeks.'
 ];
-const stages={
-  1:'The outer approach is blocked. Clear a passage to continue the investigation.',
-  2:'Past the first defenders, another detachment holds the inner route. The lead is still ahead.',
-  3:'The defenders have fallen back towards the final passage. Secure it before approaching the keeper.',
-};
-export function scenePurpose(run){const i=order.indexOf(run.hero),j=regionIds.indexOf(run.region),lead=leads[i]?.[run.day-1];if(!lead||j<0)return null;
- const final=run.region==="The Shogun's Castle",guardian=run.region==='Crimson Shrine',boss=!!run.boss;
+const inner=[
+ 'The outer guard is behind you. Follow the passage inward.',
+ 'The first defenders are down; the inner watch remains.',
+ 'The outer approach is clear. Continue through the restricted grounds.',
+ 'The way in is open. Clear the next obstruction.',
+ 'The outer defences are behind you. The inner passage remains.'
+];
+export function scenePurpose(run){
+ const i=order.indexOf(run.hero),j=regionIds.indexOf(run.region),lead=leads[i]?.[run.day-1];
+ if(!lead||j<0)return null;
  const history=run.history??[],local=history.filter(x=>x.region===run.region),previous=history.at(-1);
- const reason=guardian?'The outer confrontation is over, but the remaining guardian still blocks the final resolution.':final?(boss?'The operation’s leader stands between you and the objective. The confrontation is the last obstacle here.':'The investigation has reached its destination. The defenders must be overcome before you can confront the leader.'):boss?'The local keeper refuses passage. Overcome this obstruction to continue towards the objective.':local.length?stages[Math.min(3,run.level)]??stages[3]:approach[0][j];
- const progress=guardian?'Resolve the remaining guardian confrontation.':final?'Secure access to '+lead+'.':'Continue the search for '+lead+'; the decisive evidence has not yet been secured.';
- return {reason,progress,transition:previous&&previous.region!==run.region?'The route you chose has brought you to a new obstruction.':null};
+ const final=run.region==="The Shogun's Castle",guardian=run.region==='Crimson Shrine';
+ const newRegion=local.length===0;
+ const phase=guardian?'Guardian':final?'Final approach':newRegion?'New location':'Inner approach';
+ const reason=guardian?'The outer confrontation is over; the remaining guardian must be overcome.':final?closing[i]:newRegion?'':inner[(i+local.length-1)%inner.length];
+ const progress=guardian?'Overcome the remaining guardian.':final?'Secure '+lead+'.':newRegion?'Search for '+lead+'.':'Continue inward.';
+ return {reason,progress,phase,newRegion,trialStage:trialStages[run.day-1],transition:previous&&previous.region!==run.region?'You leave '+storyRegion(run.hero,previous.region,run.day)+' behind.':null};
 }
 
-export function encounterContext(run){const i=order.indexOf(run.hero),j=regionIds.indexOf(run.region),t=storyTrial(run.hero,run.day);if(i<0||j<0||!t)return null;const boss=run.boss?storyBoss(run.hero,run.day,run.boss,run.region,run.level):null;const speech=boss?encounterDialogue(run):null;return {id:`${run.hero}:${run.day}:${run.region}:${run.level}`,place:storyRegion(run.hero,run.region,run.day),objective:t[1],...scenePurpose(run),arrival:observations[i][j],opponent:boss,dialogue:speech?`“${speech.opponent}”`:null,reply:speech?`“${speech.hero}”`:null,register:speech?.register??null,localSpeech:speakerRegister(run.hero,run.region,localVoices[j][0])===localVoices[j][0]?localVoices[j][1]:registerLines[speakerRegister(run.hero,run.region,localVoices[j][0])],localRegister:speakerRegister(run.hero,run.region,localVoices[j][0])};}
-export function routeDiscoveries(run){return [...new Set((run.history??[]).map(x=>x.region))].map(region=>{const c=encounterContext({...run,region,boss:null,level:1});return c&&{region,place:c.place,text:c.arrival};}).filter(Boolean);}
+export function encounterContext(run){
+ const i=order.indexOf(run.hero),j=regionIds.indexOf(run.region),t=storyTrial(run.hero,run.day);if(i<0||j<0||!t)return null;
+ const boss=run.boss?storyBoss(run.hero,run.day,run.boss,run.region,run.level):null;
+ const speech=boss?encounterDialogue(run):null;
+ const purpose=scenePurpose(run),register=speakerRegister(run.hero,run.region,localVoices[j][0]);
+ return {id:`${run.hero}:${run.day}:${run.region}:${run.level}`,place:storyRegion(run.hero,run.region,run.day),objective:t[1],...purpose,arrival:purpose.newRegion?observations[i][j]:null,opponent:boss,dialogue:speech?`“${speech.opponent}”`:null,reply:speech?`“${speech.hero}”`:null,register:speech?.register??null,localSpeech:purpose.newRegion?(register===localVoices[j][0]?localVoices[j][1]:registerLines[register]):null,localRegister:register};
+}
+export function routeDiscoveries(run){return [...new Set((run.history??[]).map(x=>x.region))].map(region=>{const c=encounterContext({...run,region,boss:null,level:1,history:[]});return c&&{region,place:c.place,text:c.arrival};}).filter(Boolean);}
 export function encounterOutcomes(run){return (run.history??[]).filter(x=>x.boss).map(x=>{const c=encounterContext({...run,...x});return {id:c.id,opponent:c.opponent,outcome:'overcome'};});}
