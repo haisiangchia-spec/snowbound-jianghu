@@ -51,7 +51,7 @@ function chinese(beat){if(beat.side==='enemy')return enemyNames[beat.ability]??e
 export function playChoreography(field,before,events,after,onImpact){
  if(!field||!events?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return 0;
  const beats=choreographyPlan(before,events,after);if(!beats.length)return 0;
- const cells=[...field.querySelectorAll('.cell')],rect=field.getBoundingClientRect(),box=cells.map(c=>c.getBoundingClientRect()),actors=new Map([...field.querySelectorAll('[data-actor]')].map(a=>[a.dataset.actor,a.querySelector('button[data-info]')]));
+ const cells=[...field.querySelectorAll('.cell')],rect=field.getBoundingClientRect(),box=cells.map(c=>c.getBoundingClientRect()),wrappers=new Map([...field.querySelectorAll('.actor[data-actor]')].map(a=>[a.dataset.actor,a])),actors=new Map([...wrappers].map(([id,a])=>[id,a.querySelector('button[data-info]')]));
  if(!box.length)return 0;
  const center=x=>box[x]?box[x].left-rect.left+box[x].width/2:0;
  const baseline=new Map(before.map(a=>[a.id,a.position]));
@@ -59,6 +59,12 @@ export function playChoreography(field,before,events,after,onImpact){
  const offsets=new Map(),tracks=new Map(),handled=new Set(),identities=new Map(before.map(a=>[a.id,a.hero])),actorData=new Map(before.map(a=>[a.id,a])),poseOverlays=[];
  const layer=document.createElement('div');layer.className='choreo-layer';layer.setAttribute('aria-hidden','true');field.append(layer);
  const ground=box[0].bottom-rect.top-(field.querySelector('.floor')?.getBoundingClientRect().height??18)-35;
+ const floorTop=p=>cells[p]?.querySelector('.floor')?.getBoundingClientRect().top-rect.top;
+ const template=[...wrappers.values()].find(a=>!a.classList.contains('airborne')&&!a.classList.contains('hero'))??[...wrappers.values()].find(a=>!a.classList.contains('airborne'));
+ const templateSprite=template?.querySelector('button[data-info] .sprite');
+ const templateRect=templateSprite?.getBoundingClientRect();
+ const templateFloor=template?.closest('.cell')?.querySelector('.floor')?.getBoundingClientRect().top;
+ const footGap=templateRect&&Number.isFinite(templateFloor)?Math.max(0,templateFloor-templateRect.bottom):0;
  const defeated=new Map(events.filter(e=>e.type==='death').map(e=>[e.target,e]));
  const collapsing=new Set();
  let clock=0;
@@ -89,15 +95,18 @@ export function playChoreography(field,before,events,after,onImpact){
    if(!sprite||collapsing.has(id))return 0;
    collapsing.add(id);
    const collapse=Math.max(150,210*scale);
-   const fade=sprite.animate([{opacity:1,rotate:'0deg',scale:'1 1'},{opacity:.6,rotate:'12deg',scale:'1 .72',offset:.4},{opacity:0,rotate:'25deg',scale:'1 .2',offset:.88},{opacity:0,rotate:'25deg',scale:'1 .2'}],{delay:at,duration:collapse,fill:'forwards',easing:'linear'});
+   const wrapper=wrappers.get(id);
+   // Shrink towards the feet; no rotation or downward translation can cross the ground.
+   sprite.animate([{scale:'1 1'},{scale:'1 .72',offset:.4},{scale:'1 .2'}],{delay:at,duration:collapse,fill:'forwards',easing:'linear'});
+   wrapper?.animate([{opacity:1},{opacity:.6,offset:.4},{opacity:0,offset:.88},{opacity:0}],{delay:at,duration:collapse,fill:'forwards',easing:'linear'});
    // Commit visual state on the original field, even when CSS animation composition differs.
-   setTimeout(()=>{if(sprite.isConnected){sprite.style.setProperty('opacity','0','important');actor.style.setProperty('opacity','0','important');actor.dataset.defeated='true';}},Math.ceil(at+collapse*.88));
+   setTimeout(()=>{if(sprite.isConnected){sprite.style.setProperty('opacity','0','important');actor.style.setProperty('opacity','0','important');if(wrapper){wrapper.style.setProperty('opacity','0','important');wrapper.dataset.defeated='true';}}},Math.ceil(at+collapse*.88));
    return 40*scale;
   }
   if(kind==='spawn'||kind==='wave_spawn'){
    flash('event-summon');
    const data=next??{kind:e.kind,side:'enemy'},src=spriteSource(data);
-   if(src){const {el}=mark('choreo-emergence',x,ground+34,at,duration);const img=document.createElement('img');img.src=src;img.className='sprite'+(data.facing<0?' left':'');el.append(img);animate(el,[{opacity:0,transform:'translate(-50%,-85%) scale(.85)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'}],at+40*scale,duration);}
+   if(src){const foot=Number.isFinite(floorTop(cue.position))?floorTop(cue.position)-footGap:ground;const {el}=mark('choreo-emergence',x,foot,at,duration);el.dataset.actorId=id;el.dataset.cell=String(cue.position);el.style.width=Math.min(box[cue.position].width,templateSprite?.offsetWidth??70)+'px';el.style.height=(templateSprite?.offsetHeight??(rect.width<600?65:86))+'px';const img=document.createElement('img');img.src=src;img.className='sprite'+(data.facing<0?' left':'');el.append(img);animate(el,[{opacity:0,transform:'translate(-50%,-100%)'},{opacity:1,transform:'translate(-50%,-100%)'}],at+40*scale,duration);}
    return 45*scale;
   }
   if(kind==='status'){const status=e.status;if(['poison','freeze','curse'].includes(status))flash('event-'+status);return 35*scale;}
@@ -174,7 +183,7 @@ export function playChoreography(field,before,events,after,onImpact){
   if(beat.type==='move'){
    const swift=beat.light||beat.kind==='move'&&(identities.get(beat.id)==='shadow'||['strider','shinobi','shadow_charger'].includes(actorData.get(beat.id)?.kind));
    if(swift){while(beats[i+1]?.type==='move'&&beats[i+1].id===beat.id&&beats[i+1].kind==='move'&&beats[i+1].from===beat.to){beat={...beat,to:beats[++i].to};}}
-   const other=beats[i+1];if(beat.kind==='swap'&&other?.type==='move'&&other.kind==='swap'&&other.from===beat.to&&other.to===beat.from){clock+=Math.max(move(beat,clock,false,42),move(other,clock,false,-12));i++;}else clock+=move(beat,clock,swift);continue;
+   const other=beats[i+1];if(beat.kind==='swap'&&other?.type==='move'&&other.kind==='swap'&&other.from===beat.to&&other.to===beat.from){clock+=Math.max(move(beat,clock,false,42),move(other,clock,false,0));i++;}else clock+=move(beat,clock,swift);continue;
   }
   if(beat.type==='scene'){const d=scene(beat,clock);latestImpact=Math.max(latestImpact,clock);clock+=d;continue;}
   if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
@@ -183,7 +192,7 @@ export function playChoreography(field,before,events,after,onImpact){
   const travel=['chain','projectile','qi','spear'].includes(attackVisual(beat));
   const contact=clock+(travel?160:80)*scale;
   let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
-  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};const other=beat.moves[j+1];if(other&&m.from===other.to&&m.to===other.from&&m.id!==other.id&&(m.kind==='swap'||other.kind==='swap')){t+=Math.max(move(m,t,false,42),move(other,t,false,-12));j++;}else t+=move(m,t,leap);}
+  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};const other=beat.moves[j+1];if(other&&m.from===other.to&&m.to===other.from&&m.id!==other.id&&(m.kind==='swap'||other.kind==='swap')){t+=Math.max(move(m,t,false,42),move(other,t,false,0));j++;}else t+=move(m,t,leap);}
   effect(beat,clock,Math.max(0,t-contact));
   if(hasNativeAttack(identities.get(beat.id),beat.tile)&&!light){const start=beat.mechanic==='charge'?t:contact;poseWindow(beat.id,'attack',Math.max(clock,start-35*scale),Math.max(100,130*scale),beat.facing);}
   beat.hits.forEach((h,i)=>{const at=(beat.mechanic==='charge'?t:contact)+i*35*scale;impact(h,at);latestImpact=Math.max(latestImpact,at);});
@@ -192,7 +201,8 @@ export function playChoreography(field,before,events,after,onImpact){
   clock=Math.max(clock+Math.max(150,260*scale),t,latestImpact+(heavy?90:40)*scale);
  }
  const total=Math.max(clock,240*scale,latestImpact+390);
- for(const [id,track] of tracks){const actor=actors.get(id);if(!actor)continue;const last=track.at(-1);track.push({...last,time:total});animate(actor,track.map(p=>({transform:'translate('+p.x+'px,'+p.y+'px)',offset:clamp(p.time/total,0,1)})),0,total);}
- setTimeout(()=>{layer.remove();for(const pose of poseOverlays)pose.remove();},total+30);
+ for(const [id,track] of tracks){const actor=wrappers.get(id);if(!actor)continue;const last=track.at(-1);track.push({...last,time:total});animate(actor,track.map(p=>({transform:'translate('+p.x+'px,'+p.y+'px)',offset:clamp(p.time/total,0,1)})),0,total);}
+ // The old field is replaced by the caller after duration; do not expose its original sprites for an intermediate frame.
+ setTimeout(()=>{if(!field.isConnected){layer.remove();for(const pose of poseOverlays)pose.remove();}},total+80);
  return {duration:Math.ceil(total+35),handled};
 }
