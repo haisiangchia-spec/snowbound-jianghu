@@ -7,7 +7,7 @@ import {newStory} from '../ui/story.mjs';
 import {instantiateTile} from '../engine/tiles.mjs';
 import {encodeSave,SAVE_KEY} from '../ui/save.mjs';
 import {makeBoss} from '../engine/boss-ai.mjs';
-const cases=['poison','freeze','curse','shield-break','shield-gain','summon','reinforcement','defeat','revive'];
+const cases=['poison','freeze','curse','shield-break','shield-gain','summon','reinforcement','defeat','revive','boss-transform','boss-rise'];
 function fixture(name){
  const session=beginRun(newProfile(),{hero:'wanderer',day:1,seed:42,config}),b=session.run.battle,p=b.actors[0],e=b.actors.find(a=>a.side==='enemy');
  b.actors=[p,e];b.turn=1;p.position=1;p.facing=1;e.position=2;e.facing=-1;e.hp=20;e.initialHp=20;e.maxHp=20;e.ai=false;e.intent={type:'wait'};e.shield=0;e.status={};b.wave.number=b.wave.total;
@@ -19,6 +19,8 @@ function fixture(name){
  if(name==='summon'){e.kind='warden';e.ai=true;e.intent={type:'summon',position:3};input={type:'wait'};expected='spawn';}
  if(name==='defeat'||name==='reinforcement'){e.hp=1;expected=name==='defeat'?'death':'wave_spawn';if(name==='reinforcement')b.wave.number=Math.max(0,b.wave.total-1);}
  if(name==='revive'){p.hp=1;p.skills={...(p.skills??{}),"Fenghuang's Feather":1};e.intent={type:'attack',target:'front_1',damage:2};input={type:'wait'};expected='revive';}
+ if(name==='boss-transform'){const boss=makeBoss('shogun',{positions:[2]})[0];Object.assign(e,boss,{side:'enemy',initialHp:boss.maxHp,hp:Math.floor(boss.maxHp/2)+1,intent:{type:'wait'},shield:0});expected='boss_phase';}
+ if(name==='boss-rise'){const boss=makeBoss('corrupted_soul',{day:7,positions:[2]})[0];Object.assign(e,boss,{side:'enemy',initialHp:boss.maxHp,airborne:false,intent:{type:'soul_rise'},shield:0});input={type:'wait'};expected='rise';}
  b.tiles=[tile];b.queue=input.type==='execute'?[tile.id]:[];
  const predicted=profileStep(session,{type:'combat',action:input},{elapsedSeconds:1});
  assert(predicted.run.lastCombatEvents.some(e=>e.type===expected),'fixture must emit '+expected);
@@ -45,7 +47,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  }requestAnimationFrame(frame);
  }),{input,name});
  const live=result.frames.filter(f=>f.connected),effects=[...new Set(live.flatMap(f=>f.effects))];
- const desired={poison:'event-poison',freeze:'event-freeze',curse:'event-curse','shield-break':'event-shield-break','shield-gain':'event-shield',summon:'event-summon',reinforcement:'event-summon',revive:'event-revive'};
+ const desired={poison:'event-poison',freeze:'event-freeze',curse:'event-curse','shield-break':'event-shield-break','shield-gain':'event-shield',summon:'event-summon',reinforcement:'event-summon',revive:'event-revive','boss-transform':'event-transform','boss-rise':'event-transform'};
  assert.equal(errors.length,0);
  if(desired[name])assert(effects.some(e=>e.split(' ').includes(desired[name])),'missing '+desired[name]);
  if(['summon','reinforcement'].includes(name))assert(effects.includes('choreo-emergence'),'missing reinforcement sprite');
