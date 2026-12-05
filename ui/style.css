@@ -33,6 +33,10 @@ button,select{background:#fff;color:#111;border:1px solid #bcbcbc;border-radius:
 
 /* Keep every story scene on the same left edge as the pavilion panel. */
 #game > .campaign-panel.story-scene { display:block; width:100%; max-width:none !important; margin:0 !important; padding:20px !important; text-align:left; }
-#game > .story-scene > :is(p,h2,h3,section,div) { margin-left:0; margin-right:0; max-width:76ch; text-align:left; }
+#game > .story-scene > :is(p,h2,h3,section,div) { margin-left:0; margin-right:0; max-width:none; width:auto; text-align:left; }
 #game > .story-scene .story-handover, #game > .story-scene .scene-recap { padding-left:0; border-left:0; }
 @media(max-width:600px){#game > .campaign-panel.story-scene{padding:12px !important;}}
+
+/* Match the narrative panel to the full available reading area, without a second narrow column. */
+#game > .story-scene section p, #game > .story-scene .story-handover, #game > .story-scene .scene-recap { max-width:none; }
+#game > .story-scene [data-depart] + [data-camp] { margin-left:8px; }
