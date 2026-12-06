@@ -35,6 +35,19 @@ try{
  for(const s of result.samples){assert(s.finite&&s.peak>0.0001&&s.peak<1&&s.energy>0,'invalid audio '+JSON.stringify(s));}
  assert.equal(result.clamped.master,1);assert.equal(result.clamped.combat,0);assert.equal(result.clamped.ambient,0);
  assert.deepEqual(result.profiles,['bamboo','water','courtyard','snow']);assert.equal(result.missCue,'spear');assert.equal(result.swapCue,null);
+ const ambience=await page.evaluate(async()=>{
+  const {ambienceProfile,renderAmbience,createSoundscape}=await import('/ui/soundscape.mjs');
+  const locations=['Northern Liang road','Bamboo forest','River ferry','Imperial compound','Wudang mountain temple','Abandoned ruins','Underground cavern','Mountain springs'];
+  const profiles=locations.map(p=>[ambienceProfile('Bamboo Grove','story',p),ambienceProfile('Bamboo Grove','battle',p)]);
+  const ctx=new OfflineAudioContext(2,8000,8000);
+  const samples=profiles.map(([name])=>{const b=renderAmbience(ctx,name);let peak=0,energy=0,finite=true;for(let ch=0;ch<2;ch++)for(const v of b.getChannelData(ch)){finite&&=Number.isFinite(v);peak=Math.max(peak,Math.abs(v));energy+=v*v;}return {name,peak,energy,finite,duration:b.duration,channels:b.numberOfChannels};});
+  const live=new OfflineAudioContext(2,8000,8000);Object.defineProperty(live,'state',{value:'running',configurable:true});let sources=0;const make=live.createBufferSource.bind(live);live.createBufferSource=()=>{sources++;return make();};const mixer=createSoundscape(live);mixer.setEnvironment('water');const initial=sources;mixer.setEnvironment('water');const repeated=sources;mixer.setEnvironment('temple');return {profiles,samples,initial,repeated,changed:sources};
+ });
+ assert.deepEqual(ambience.profiles.map(p=>p[0]),['snow','bamboo','water','courtyard','temple','ruins','cavern','springs']);
+ for(const p of ambience.profiles)assert.equal(p[0],p[1]);
+ for(const s of ambience.samples)assert(s.finite&&s.energy>0&&s.peak<1&&s.duration===32&&s.channels===2,JSON.stringify(s));
+ assert.equal(ambience.initial,ambience.repeated);assert.equal(ambience.changed,ambience.initial+1);
+ console.log(JSON.stringify(ambience));
  const music=await page.evaluate(async()=>{
  const {tracks,score,musicProfile,renderScore,createMusicPlayer}=await import('/ui/music.mjs');
  const plans=Object.keys(tracks).map(name=>{const s=score(name);return {name,style:s.style,length:s.length,voices:[...new Set(s.notes.map(n=>n.voice))],valid:s.notes.every(n=>n.at>=0&&n.duration>0&&n.at+n.duration<=s.length+.00001)};});
