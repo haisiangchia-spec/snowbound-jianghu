@@ -1,3 +1,4 @@
+import {techniqueCue} from './soundscape.mjs';
 import {poseSource,hasNativeAttack} from './pose-art.mjs';
 // Presentation only: chronological traces from the resolved turn, never changes battle state.
 export const chineseTechniques=Object.freeze({
@@ -56,7 +57,7 @@ export function attackVisual(b){
  return b.mechanic==='pull'?'chain':projectile.has(b.tile)?'projectile':qi.has(b.tile)||b.mechanic==='push'?'qi':b.mechanic==='damage'&&b.cells?.some(t=>Math.abs(t-b.position)>2)?'projectile':'slash';
 }
 function chinese(beat){if(beat.side==='enemy')return enemyNames[beat.ability]??enemyMechanics[beat.mechanic]??(beat.target==='front_1_2'?'长击':beat.target?.startsWith('both')?'横扫':'斩击');if(beat.tile.startsWith('innate:'))return innate[beat.tile.slice(7)]??'绝学';return chineseTechniques[beat.tile]??(beat.mechanic==='pull'?'牵引':beat.mechanic==='push'?'气劲':beat.target?.includes('nearest')?'远击':'出招');}
-export function playChoreography(field,before,events,after,onImpact){
+export function playChoreography(field,before,events,after,onImpact,onCue){
  if(!field||!events?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return 0;
  const beats=choreographyPlan(before,events,after);if(!beats.length)return 0;
  const cells=[...field.querySelectorAll('.cell')],rect=field.getBoundingClientRect(),box=cells.map(c=>c.getBoundingClientRect()),wrappers=new Map([...field.querySelectorAll('.actor[data-actor]')].map(a=>[a.dataset.actor,a])),actors=new Map([...wrappers].map(([id,a])=>[id,a.querySelector('button[data-info]')]));
@@ -94,10 +95,11 @@ export function playChoreography(field,before,events,after,onImpact){
   return overlay;
  }
  function move(b,at,light=false,swapLift=0,sharedDuration=null){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=sharedDuration??clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):swapLift;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
+ if(sharedDuration===null){onCue?.(light?'leap':b.kind==='displace'?'slide':'step',at);if(light)onCue?.('land',at+duration);}
  if(light){poseWindow(b.id,'air',at,duration,Math.sign(b.to-b.from));const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';const echo=sprite.cloneNode(true),air=poseSource(identities.get(b.id),'air');if(air&&echo.tagName==='IMG'){echo.src=air;echo.classList.toggle('left',b.to<b.from);}el.append(echo);animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
- function turnMotion(b,at){const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),indicator=actor?.querySelector('.facing-indicator');if(!sprite)return 0;const duration=Math.max(85,120*scale);const old=b.from<0?-1:1,next=b.to<0?-1:1;const animation=sprite.animate([{transform:'scaleX('+old+')'},{transform:'scaleX(0.08)',offset:.48},{transform:'scaleX(-0.08)',offset:.52},{transform:'scaleX('+next+')'}],{delay:at,duration,fill:'none',easing:'linear'});setTimeout(()=>{if(!actor.isConnected)return;sprite.classList.toggle('left',next<0);if(indicator){indicator.textContent=next<0?'◀':'▶';indicator.title=indicator.getAttribute('aria-label')==='Facing left'&&next<0?'Facing left':next<0?'Facing left':'Facing right';indicator.setAttribute('aria-label',indicator.title);}},Math.ceil(at+duration*.5));return duration;}
- function exchangeMotion(pair,at,initiator){const [a,b]=pair.moves;const upper=b.id===initiator?b:a,lower=upper===a?b:a;const duration=Math.max(220,Math.min(340,160+Math.abs(a.to-a.from)*50))*scale;const sprite=actors.get(upper.id)?.querySelector('.sprite');const lift=Math.max(48,(sprite?.getBoundingClientRect().height??70)*.95);move(upper,at,false,lift,duration);move(lower,at,false,0,duration);poseWindow(upper.id,'air',at,duration,Math.sign(upper.to-upper.from));return duration;}
+ function turnMotion(b,at){const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),indicator=actor?.querySelector('.facing-indicator');if(!sprite)return 0;const duration=Math.max(85,120*scale);onCue?.('turn',at);const old=b.from<0?-1:1,next=b.to<0?-1:1;const animation=sprite.animate([{transform:'scaleX('+old+')'},{transform:'scaleX(0.08)',offset:.48},{transform:'scaleX(-0.08)',offset:.52},{transform:'scaleX('+next+')'}],{delay:at,duration,fill:'none',easing:'linear'});setTimeout(()=>{if(!actor.isConnected)return;sprite.classList.toggle('left',next<0);if(indicator){indicator.textContent=next<0?'◀':'▶';indicator.title=indicator.getAttribute('aria-label')==='Facing left'&&next<0?'Facing left':next<0?'Facing left':'Facing right';indicator.setAttribute('aria-label',indicator.title);}},Math.ceil(at+duration*.5));return duration;}
+ function exchangeMotion(pair,at,initiator){const [a,b]=pair.moves;const upper=b.id===initiator?b:a,lower=upper===a?b:a;const duration=Math.max(220,Math.min(340,160+Math.abs(a.to-a.from)*50))*scale;const sprite=actors.get(upper.id)?.querySelector('.sprite');const lift=Math.max(48,(sprite?.getBoundingClientRect().height??70)*.95);onCue?.('swap',at);onCue?.('land',at+duration);move(upper,at,false,lift,duration);move(lower,at,false,0,duration);poseWindow(upper.id,'air',at,duration,Math.sign(upper.to-upper.from));return duration;}
  function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;hitUntil.set(h.target,Math.max(hitUntil.get(h.target)??0,at+420));handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,420,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,420);el.dataset.cell=String(h.position);el.dataset.targetId=h.target;const target=actors.get(h.target)?.querySelector('.sprite');if(h.type==='damage'&&h.amount>0){const ring=mark('choreo-event event-damage-ring'+(h.target==='player'?' event-damage-hurt':''),x,ground-26,at,420);ring.el.dataset.cell=String(h.position);animate(ring.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.25)'},{opacity:1,transform:'translate(-50%,-50%) scale(.75)',offset:.18},{opacity:.7,transform:'translate(-50%,-50%) scale(1.1)',offset:.55},{opacity:0,transform:'translate(-50%,-50%) scale(1.65)'}],at,420);}target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});if(h.type==='block'){const shield=mark('choreo-event event-shield-break',x,ground-26,at,160*scale);animate(shield.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'}],at,Math.max(100,180*scale));}onImpact?.(h.event,at);}
  function scene(cue,at){
   const e=cue.event,kind=e.type,id=cue.id,actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),next=nextActors.get(id);
@@ -108,7 +110,7 @@ export function playChoreography(field,before,events,after,onImpact){
   if(kind==='death'){
    const entry=lifecycle.get(id);
    if(!entry||collapsing.has(id))return 0;
-   collapsing.add(id);
+   collapsing.add(id);onCue?.('death',at);
    const wrapper=entry.wrapper,collapse=Math.max(150,210*scale);
    // Single owner of existence: the live actor wrapper. Do not rotate the sprite
    // or animate independent opacity on children that may be replaced by poses.
@@ -122,7 +124,7 @@ export function playChoreography(field,before,events,after,onImpact){
    return 40*scale;
   }
   if(kind==='spawn'||kind==='wave_spawn'){
-   flash('event-summon');
+   onCue?.('spawn',at);flash('event-summon');
    const data=next??{kind:e.kind,side:'enemy'},src=spriteSource(data);
    if(src){const foot=Number.isFinite(floorTop(cue.position))?floorTop(cue.position)-footGap:ground;const {el}=mark('choreo-emergence',x,foot,at,duration);el.dataset.actorId=id;el.dataset.cell=String(cue.position);el.style.width=Math.min(box[cue.position].width,templateSprite?.offsetWidth??70)+'px';el.style.height=(templateSprite?.offsetHeight??(rect.width<600?65:86))+'px';const img=document.createElement('img');img.src=src;img.className='sprite'+(data.facing<0?' left':'');el.append(img);animate(el,[{opacity:0,transform:'translate(-50%,-100%)'},{opacity:1,transform:'translate(-50%,-100%)'}],at+40*scale,duration);}
    return 45*scale;
@@ -139,7 +141,7 @@ export function playChoreography(field,before,events,after,onImpact){
   const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite');if(!sprite)return 0;
   const major=b.tile==='lightning'||b.tile==='dragon_punch';
   if(!major)return 0;
-  const length=150*scale,x=center(b.position),y=ground-22;
+  const length=150*scale,x=center(b.position),y=ground-22;onCue?.(b.tile==='lightning'?'cultivateSword':'cultivate',at);
   // Use authentic front-facing cultivation art when available, with a brace fallback for enemies.
   const stance=poseWindow(b.id,'front',at,length)??sprite;
   stance.animate([{scale:'1 1',translate:'0 0'},{scale:'1.07 .91',translate:'0 2px',offset:.42},{scale:'1.03 1.05',translate:'0 -3px',offset:.8},{scale:'1 1',translate:'0 0'}],{delay:at,duration:length,fill:'none',easing:'ease-in-out'});
@@ -148,6 +150,7 @@ export function playChoreography(field,before,events,after,onImpact){
   return length;
  }
  function effect(b,at,moveTime,contact,lastHit){
+  const cue=techniqueCue(b,attackVisual(b));if(cue)onCue?.(cue,at);
   const x=center(b.position),y=ground-30,actor=actors.get(b.id),style=martialStyles[identities.get(b.id)];
   const direction=(b.facing??actorData.get(b.id)?.facing??1)<0?-1:1;
   const cards=[...field.querySelectorAll('[data-actor]')].find(el=>el.dataset.actor===b.id)?.querySelectorAll('.intentcard,.queuecard');
