@@ -80,19 +80,24 @@ export async function renderScore(name,{sampleRate=22050}={}){
  const samples=buffer.getChannelData(0),edge=Math.min(128,Math.floor(samples.length/2));for(let i=0;i<edge;i++){samples[i]*=i/edge;samples[samples.length-1-i]*=i/edge;}
  return buffer;
 }
-export function createMusicPlayer(context,destination,{render=renderScore}={}){
- let wanted=null,current=null,revision=0,enabled=true;const cache=new Map();
+// Prefer pre-rendered compressed audio; retain a local synthesis fallback.
+export async function loadRecordedScore(context,name){
+ try{const response=await fetch(new URL('./music/'+name+'.ogg',import.meta.url));if(!response.ok)throw Error('Missing recorded score');return await context.decodeAudioData(await response.arrayBuffer());}
+ catch{return renderScore(name);}
+}
+export function createMusicPlayer(context,destination,{render=name=>loadRecordedScore(context,name)}={}){
+ let wanted=null,current=null,pending=null,revision=0,enabled=true;const cache=new Map();
  function fadeOut(){if(!current)return;const old=current;current=null;const now=context.currentTime;old.gain.gain.cancelScheduledValues(now);old.gain.gain.setTargetAtTime(0,now,.14);try{old.source.stop(now+.8)}catch{}}
  async function select(name){
   name=tracks[name]?name:null;
-  if(wanted===name&&(current?.name===name||!name||!enabled))return;
-  wanted=name;const token=++revision;
+  if(wanted===name&&(current?.name===name||pending?.name===name||!name||!enabled))return;
+  wanted=name;const token=++revision;pending=null;
   if(!enabled||!name){fadeOut();return;}
   if(current?.name===name)return;
-  try{let promise=cache.get(name);if(!promise){promise=render(name);cache.set(name,promise);if(cache.size>3)cache.delete(cache.keys().next().value);}
+  pending={name,token};try{let promise=cache.get(name);if(!promise){promise=render(name);cache.set(name,promise);if(cache.size>3)cache.delete(cache.keys().next().value);}
    const buffer=await promise;if(token!==revision||!enabled||wanted!==name)return;
    fadeOut();const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;source.loop=true;gain.gain.value=0;source.connect(gain);gain.connect(destination);source.onended=()=>{source.disconnect();gain.disconnect();};source.start();gain.gain.setTargetAtTime(1,context.currentTime,.18);current={name,source,gain};
-  }catch{cache.delete(name);if(token===revision)fadeOut();}
+  }catch(error){cache.delete(name);if(token===revision){fadeOut();console.warn('Music unavailable:',name,error);}}finally{if(pending?.token===token)pending=null;}
  }
- return {select,setEnabled(value){if(enabled===value)return;enabled=value;revision++;if(!enabled)fadeOut();else{const next=wanted;wanted=null;void select(next);}},get track(){return current?.name??null;}};
+ return {select,setEnabled(value){if(enabled===value)return;enabled=value;revision++;pending=null;if(!enabled)fadeOut();else{const next=wanted;wanted=null;void select(next);}},get track(){return current?.name??null;}};
 }
