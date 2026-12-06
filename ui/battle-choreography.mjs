@@ -104,7 +104,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue){
  function scene(cue,at){
   const e=cue.event,kind=e.type,id=cue.id,actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),next=nextActors.get(id);
   const duration=Math.max(100,180*scale),x=center(cue.position),y=ground-26;
-  if(kind==='hazard_hit'){for(const p of e.cells??[]){if(!box[p])continue;const {el}=mark('choreo-event event-hazard',center(p),ground+12,at,duration);animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.4)'},{opacity:.8,transform:'translate(-50%,0) scale(1)'},{opacity:0,transform:'translate(-50%,0) scale(1.2)'}],at,duration);}return 50*scale;}
+  if(kind==='hazard_hit'){onCue?.('hazard',at);for(const p of e.cells??[]){if(!box[p])continue;const {el}=mark('choreo-event event-hazard',center(p),ground+12,at,duration);animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.4)'},{opacity:.8,transform:'translate(-50%,0) scale(1)'},{opacity:0,transform:'translate(-50%,0) scale(1.2)'}],at,duration);}return 50*scale;}
   if(!Number.isInteger(cue.position)||!box[cue.position])return 0;
   const flash=(cls,txt='',d=duration)=>{const {el}=mark('choreo-event '+cls,x,y,at,d,txt);animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(.65)'},{opacity:.9,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.18)'}],at,d);return el;};
   if(kind==='death'){
@@ -129,12 +129,12 @@ export function playChoreography(field,before,events,after,onImpact,onCue){
    if(src){const foot=Number.isFinite(floorTop(cue.position))?floorTop(cue.position)-footGap:ground;const {el}=mark('choreo-emergence',x,foot,at,duration);el.dataset.actorId=id;el.dataset.cell=String(cue.position);el.style.width=Math.min(box[cue.position].width,templateSprite?.offsetWidth??70)+'px';el.style.height=(templateSprite?.offsetHeight??(rect.width<600?65:86))+'px';const img=document.createElement('img');img.src=src;img.className='sprite'+(data.facing<0?' left':'');el.append(img);animate(el,[{opacity:0,transform:'translate(-50%,-100%)'},{opacity:1,transform:'translate(-50%,-100%)'}],at+40*scale,duration);}
    return 45*scale;
   }
-  if(kind==='status'){const status=e.status;if(['poison','freeze','curse'].includes(status))flash('event-'+status);return 35*scale;}
-  if(kind==='shield_gain'){flash('event-shield');return 35*scale;}
-  if(kind==='frozen_skip'){flash('event-freeze');return 30*scale;}
-  if(kind==='revive'){flash('event-revive','',Math.max(160,240*scale));sprite?.animate([{scale:'1 .5',opacity:.5},{scale:'1 1.06',opacity:1},{scale:'1 1',opacity:1}],{delay:at,duration:Math.max(160,240*scale)});return 80*scale;}
-  if(kind==='boss_phase'||kind==='rise'){flash('event-transform','',Math.max(160,260*scale));sprite?.animate([{filter:'none',translate:'0 0'},{filter:'brightness(2) contrast(1.3)',translate:kind==='rise'?'0 -15px':'0 -4px'},{filter:'none',translate:'0 0'}],{delay:at,duration:Math.max(160,240*scale)});return 100*scale;}
-  if(kind==='hazard_heal'){flash('event-heal','+'+e.amount);return 35*scale;}
+  if(kind==='status'){const status=e.status;if(['poison','freeze','curse'].includes(status)){onCue?.(status,at);flash('event-'+status);}return 35*scale;}
+  if(kind==='shield_gain'){onCue?.('shield',at);flash('event-shield');return 35*scale;}
+  if(kind==='frozen_skip'){onCue?.('freeze',at);flash('event-freeze');return 30*scale;}
+  if(kind==='revive'){onCue?.('revive',at);flash('event-revive','',Math.max(160,240*scale));sprite?.animate([{scale:'1 .5',opacity:.5},{scale:'1 1.06',opacity:1},{scale:'1 1',opacity:1}],{delay:at,duration:Math.max(160,240*scale)});return 80*scale;}
+  if(kind==='boss_phase'||kind==='rise'){onCue?.('boss',at);flash('event-transform','',Math.max(160,260*scale));sprite?.animate([{filter:'none',translate:'0 0'},{filter:'brightness(2) contrast(1.3)',translate:kind==='rise'?'0 -15px':'0 -4px'},{filter:'none',translate:'0 0'}],{delay:at,duration:Math.max(160,240*scale)});return 100*scale;}
+  if(kind==='hazard_heal'){onCue?.('heal',at);flash('event-heal','+'+e.amount);return 35*scale;}
   return 0;
  }
  function prepare(b,at){
