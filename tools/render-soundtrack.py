@@ -34,11 +34,14 @@ def render(name, spec, dest):
    env=np.minimum(t/.008,1)*np.minimum((dur-t)/.025,1)
   elif voice=='pipa' or voice=='guqin':
    x=sum(np.sin(p*k+.04*np.sin(p))*a*np.exp(-t*(1.8+k*.8)) for k,a in enumerate([1,.48,.27,.19,.11,.07],1))
-   x+=noise*.08*np.exp(-t*100);env=np.minimum(t/.009,1)*np.minimum((dur-t)/.09,1)
+   if voice=='pipa':x+=noise*.08*np.exp(-t*100)
+   env=np.minimum(t/.009,1)*np.minimum((dur-t)/.09,1)
   elif voice=='dizi' or voice=='xiao':
    p+=.25*np.sin(2*np.pi*5.1*t)+.10*np.sin(2*np.pi*3*t)
    weights=[1,.19,.40,.12,.09,.05] if voice=='dizi' else [1,.23,.10,.04]
-   x=sum(a*np.sin(p*k) for k,a in enumerate(weights,1))+.045*noise
+   # Keep the narrative xiao clean; avoid broadband note-gated hiss.
+   x=sum(a*np.sin(p*k) for k,a in enumerate(weights,1))
+   if voice=='dizi':x+=.045*noise
    env=np.minimum(t/.085,1)*np.minimum((dur-t)/.13,1)*(.94+.06*np.sin(2*np.pi*3*t))
   else:
    p+=.40*np.sin(2*np.pi*5.4*t)
