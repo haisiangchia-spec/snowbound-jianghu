@@ -1,0 +1,39 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.goto('http://127.0.0.1:8765/');
+ await page.locator('#audio-settings').click();
+ await page.locator('#audio-dialog[open]').waitFor();
+ const slider=page.locator('[data-audio-level="combat"]');
+ assert.equal(await slider.inputValue(),'85');
+ await slider.fill('30');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('snowbound-audio-levels')).combat),.3);
+ await page.locator('[data-audio-preview]').click();
+ await page.locator('[data-audio-close]').click();
+ await page.reload();await page.locator('#audio-settings').click();
+ assert.equal(await slider.inputValue(),'30');
+ await page.locator('[data-audio-reset]').click();assert.equal(await slider.inputValue(),'85');
+ const result=await page.evaluate(async()=>{
+  const {palette,createSoundscape,audioLevels,ambienceProfile,techniqueCue}=await import('/ui/soundscape.mjs');
+  const samples=[];
+  for(const name of Object.keys(palette)){
+   const ctx=new OfflineAudioContext(1,44100,44100);
+   const mix=createSoundscape(ctx);
+   // Offline contexts begin suspended; temporarily expose the running state to schedule before rendering.
+   Object.defineProperty(ctx,'state',{value:'running',configurable:true});
+   mix.play(name);
+   const rendered=await ctx.startRendering();const data=rendered.getChannelData(0);
+   let peak=0,energy=0,finite=true;for(const x of data){finite&&=Number.isFinite(x);peak=Math.max(peak,Math.abs(x));energy+=x*x;}
+   samples.push({name,peak,energy,finite});
+  }
+  return {samples,clamped:audioLevels({master:9,combat:-2,ambient:0}),profiles:['Bamboo Grove','Port','Crimson Shrine','Snow'].map(x=>ambienceProfile(x)),missCue:techniqueCue({tile:'spear',mechanic:'damage'},'spear'),swapCue:techniqueCue({tile:'smoke_bomb',mechanic:'smoke'},'slash')};
+ });
+ assert(result.samples.length>=40);
+ for(const s of result.samples){assert(s.finite&&s.peak>0.0001&&s.peak<1&&s.energy>0,'invalid audio '+JSON.stringify(s));}
+ assert.equal(result.clamped.master,1);assert.equal(result.clamped.combat,0);assert.equal(result.clamped.ambient,0);
+ assert.deepEqual(result.profiles,['bamboo','water','courtyard','snow']);assert.equal(result.missCue,'spear');assert.equal(result.swapCue,null);
+ assert.deepEqual(errors,[]);console.log(JSON.stringify(result));
+}finally{await browser.close();}
