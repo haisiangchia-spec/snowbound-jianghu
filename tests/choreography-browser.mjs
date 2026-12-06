@@ -15,6 +15,8 @@ import {encodeSave,SAVE_KEY} from '../ui/save.mjs';
 import {chineseTechniques,choreographyPlan} from '../ui/battle-choreography.mjs';
 const cases=[
  {name:'dash',tiles:['dash'],target:4,fx:null,moving:'player'},
+ {name:'turn-before-enemy-move',tiles:[],start:1,target:4,action:'turn',enemyIntent:{type:'move',direction:-1},turnCheck:true},
+ {name:'turn-back-before-enemy-move',tiles:[],start:1,target:4,facing:-1,action:'turn',enemyIntent:{type:'move',direction:-1},turnCheck:true},
  {name:'smoke-swap',hero:'ronin',tiles:['smoke_bomb'],target:3,moving:'player',swap:true},
  {name:'back-smoke-swap',hero:'ronin',tiles:['back_smoke_bomb'],start:4,target:1,moving:'player',swap:true},
  {name:'mirror-swap',hero:'shadow',tiles:['mirror'],target:4,moving:'player',swap:true},
@@ -43,35 +45,35 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const session=beginRun(profile,{hero,day:1,seed:42,config});
  const b=session.run.battle,p=b.actors[0],e=b.actors.find(a=>a.side==='enemy');
  assert(b.cells>=5&&e);
- b.actors=[p,e];p.position=test.start??0;p.facing=1;e.position=test.target;e.hp=20;e.initialHp=20;e.intent={type:'wait'};e.heavy=false;e.airborne=false;e.offstage=false;b.turn=1;
+ b.actors=[p,e];p.position=test.start??0;p.facing=test.facing??1;e.position=test.target;e.hp=20;e.initialHp=20;e.intent=test.enemyIntent??{type:'wait'};e.heavy=false;e.airborne=false;e.offstage=false;b.turn=1;
  b.tiles=test.tiles.map((k,i)=>instantiateTile(k,'test-'+i));b.queue=b.tiles.map(t=>t.id);
- const predicted=profileStep(session,{type:'combat',action:{type:'execute'}},{elapsedSeconds:1});
+ const action=test.action??'execute';const predicted=profileStep(session,{type:'combat',action:{type:action}},{elapsedSeconds:1});
  const beats=choreographyPlan(b.actors,predicted.run.lastCombatEvents,predicted.run.battle.actors);
- assert(beats.some(x=>x.type==='technique'));
+ if(test.turnCheck){assert.equal(beats[0].type,'turn');assert(beats.some(x=>x.type==='move'&&x.id===e.id));}else assert(beats.some(x=>x.type==='technique'));
  const movingId=test.moving==='player'?'player':test.moving==='enemy'?e.id:null;
  const save=encodeSave({profile:session.profile,story:newStory(),session,elapsedMs:1000,history:[],freshVictory:false});
  await page.addInitScript(({key,save})=>localStorage.setItem(key,save),{key:SAVE_KEY,save});
  await page.goto('http://127.0.0.1:8765/');
  await page.locator('.field').waitFor();await page.evaluate(()=>document.fonts.ready);
- assert.equal(await page.locator('[data-actor="player"] .sprite').getAttribute('data-pose'),'ready','ready art must be loaded');
+ assert.equal(await page.locator('[data-actor="player"] .sprite').getAttribute('data-pose'),test.turnCheck?'idle':'ready','initial art must be loaded');
  const readySize=await page.locator('[data-actor="player"] .sprite').evaluate(el=>[el.offsetWidth,el.offsetHeight]);
- const result=await page.evaluate(async({movingId,enemyId})=>{
+ const result=await page.evaluate(async({movingId,enemyId,action})=>{
  const game=document.querySelector('#game'),field=game.querySelector('.field'),frames=[];
  const wrapper=id=>[...field.querySelectorAll('.actor[data-actor]')].find(a=>a.dataset.actor===id);
  const actor=id=>wrapper(id)?.querySelector('button[data-info]');
  const planning=id=>wrapper(id)?.querySelector('.queued,.intent');
  const rect=el=>{const r=el?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height]:null};
  const base={field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),moving:rect(actor(movingId)),planning:rect(planning(movingId)),player:rect(actor('player')),enemy:rect(actor(enemyId)),playerPlan:rect(planning('player')),enemyPlan:rect(planning(enemyId)),playerSprite:rect(actor('player')?.querySelector('.sprite')),enemySprite:rect(actor(enemyId)?.querySelector('.sprite'))};
- const start=performance.now();game.querySelector('[data-action="execute"]').click();
+ const start=performance.now();game.querySelector('[data-action="'+action+'"]').click();
  while(performance.now()-start<2200){
   const layer=field.querySelector('.choreo-layer');
   const visible=el=>Number(getComputedStyle(el).opacity)>.15;
-  frames.push({ms:Math.round(performance.now()-start),connected:field.isConnected,layer:!!layer,inert:game.inert,moving:rect(actor(movingId)),planning:rect(planning(movingId)),player:rect(actor('player')),enemy:rect(actor(enemyId)),playerPlan:rect(planning('player')),enemyPlan:rect(planning(enemyId)),playerSprite:rect(actor('player')?.querySelector('.sprite')),enemySprite:rect(actor(enemyId)?.querySelector('.sprite')),field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),bubbles:[...field.querySelectorAll('.choreo-callout')].filter(visible).map(el=>({text:el.textContent,rect:rect(el),writing:getComputedStyle(el).writingMode,actorId:el.dataset.actorId,facing:el.dataset.facing})),poses:[...field.querySelectorAll('[data-actor="player"] .choreo-pose')].filter(visible).map(el=>({name:el.dataset.pose,loaded:el.complete&&el.naturalWidth>0,size:[el.offsetWidth,el.offsetHeight]})),effects:[...field.querySelectorAll('.choreo-layer>span:not(.choreo-callout)')].filter(visible).map(el=>({type:el.className,rect:rect(el),cell:el.dataset.cell===undefined?null:Number(el.dataset.cell),targetId:el.dataset.targetId??null,text:el.textContent}))});
+  frames.push({facing:actor('player')?.querySelector('.facing-indicator')?.getAttribute('aria-label'),left:actor('player')?.querySelector('.sprite')?.classList.contains('left'),ms:Math.round(performance.now()-start),connected:field.isConnected,layer:!!layer,inert:game.inert,moving:rect(actor(movingId)),planning:rect(planning(movingId)),player:rect(actor('player')),enemy:rect(actor(enemyId)),playerPlan:rect(planning('player')),enemyPlan:rect(planning(enemyId)),playerSprite:rect(actor('player')?.querySelector('.sprite')),enemySprite:rect(actor(enemyId)?.querySelector('.sprite')),field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),bubbles:[...field.querySelectorAll('.choreo-callout')].filter(visible).map(el=>({text:el.textContent,rect:rect(el),writing:getComputedStyle(el).writingMode,actorId:el.dataset.actorId,facing:el.dataset.facing})),poses:[...field.querySelectorAll('[data-actor="player"] .choreo-pose')].filter(visible).map(el=>({name:el.dataset.pose,loaded:el.complete&&el.naturalWidth>0,size:[el.offsetWidth,el.offsetHeight]})),effects:[...field.querySelectorAll('.choreo-layer>span:not(.choreo-callout)')].filter(visible).map(el=>({type:el.className,rect:rect(el),cell:el.dataset.cell===undefined?null:Number(el.dataset.cell),targetId:el.dataset.targetId??null,text:el.textContent}))});
   if(!field.isConnected&&!game.inert)break;
   await new Promise(requestAnimationFrame);
  }
  return {base,frames,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth};
- },{movingId,enemyId:e.id});
+ },{movingId,enemyId:e.id,action});
  const live=result.frames.filter(f=>f.connected&&f.layer);
  const names=[...new Set(live.flatMap(f=>f.bubbles.map(b=>b.text)))];
  const effects=[...new Set(live.flatMap(f=>f.effects.map(e=>e.type)))];
@@ -82,6 +84,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  await writeFile('test-results/choreo-'+test.name+'-'+viewport.width+'.json',JSON.stringify(report,null,2));
  console.log(JSON.stringify({test:test.name,viewport,names,effects,poses,uniqueX:uniqueX.size,rise,frames:result.frames.length,errors}));
  assert(live.length>2,'animation frames');
+ if(test.turnCheck){const expected=(test.facing??1)>0?'Facing left':'Facing right';const turned=live.find(f=>f.facing===expected&&f.left===(expected==='Facing left'));const moved=live.find(f=>Math.abs(f.enemy[0]-result.base.enemy[0])>2);assert(turned&&moved&&turned.ms<moved.ms,'enemy moved before player visibly turned');assert(live.filter(f=>f.ms>=turned.ms).every(f=>f.facing===expected),'facing reverted during enemy movement');console.log(JSON.stringify({turnTest:test.name,viewport,turnedAt:turned.ms,enemyMovedAt:moved.ms}));}
  for(const k of test.tiles)assert(names.includes(chineseTechniques[k]),'missing callout '+k);
  assert(live.flatMap(f=>f.bubbles).every(b=>b.writing==='vertical-rl'),'vertical writing');
  if(predicted.run.lastCombatEvents.some(e=>e.type==='damage'&&e.amount>0))assert(effects.some(e=>e.includes('event-damage-ring')),'missing circular damage effect');
@@ -119,7 +122,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
 
  // Recreate the turn and capture an animation frame for visual review.
  await page.reload();await page.locator('.field').waitFor();await page.evaluate(()=>document.fonts.ready);
- await page.locator('[data-action="execute"]').click();await page.waitForTimeout(100);
+ await page.locator('[data-action="'+action+'"]').click();await page.waitForTimeout(100);
  await page.screenshot({path:'test-results/choreo-'+test.name+'-'+viewport.width+'.png'});
  }catch(err){failures++;console.error(test.name,viewport.width,String(err));await page.screenshot({path:'test-results/choreo-failed-'+test.name+'-'+viewport.width+'.png'}).catch(()=>{});}
  finally{await page.close();}
