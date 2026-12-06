@@ -117,3 +117,10 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 @keyframes ink-ripple{0%,100%{transform:translateX(-6px);opacity:.55}50%{transform:translateX(9px);opacity:.9}}
 @media(max-width:600px){.battle-backdrop>svg{opacity:.15}.battle-wash{background:linear-gradient(to bottom,transparent,#fff8 40%,#fffffff0 76%,#fff 96%)}}
 @media(prefers-reduced-motion:reduce){.battle-backdrop .ink-motion{animation:none}}
+
+/* Long press reveals a readable floating copy of the existing hover detail. */
+#touch-inspect{position:fixed;z-index:1000;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:480px;margin:auto;max-height:45dvh;overflow:auto;overscroll-behavior:contain;background:#fff;color:#111;border:1px solid #333;border-radius:6px;box-shadow:0 4px 20px #0003;padding:14px;font-size:14px;line-height:1.45}
+#touch-inspect[hidden]{display:none}
+.touch-inspect-text{white-space:pre-line;overflow-wrap:anywhere}
+#touch-inspect button{display:block;margin:10px 0 0 auto;min-height:40px}
+@media(any-pointer:coarse){#game :is([data-technique-preview],[data-item],[data-loot],[data-info],[data-queue]){-webkit-touch-callout:none;user-select:none;touch-action:pan-y}}
