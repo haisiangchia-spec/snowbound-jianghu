@@ -66,17 +66,19 @@ function resolveAttack(s,a,t){
  if(t.mechanic==='queue_age_bonus')damage+=s.turn-(t.queuedAt??s.turn);
  if(t.mechanic==='chakram'){damage+=t.charge??0;t.charge=0;}
  let cells=geometry();
+ const coverage=xs=>emit(s,'technique_coverage',{id:a.id,cells:[...new Set(xs.filter(x=>int(x,0,s.cells-1)))]});
  const d=t.target==='nearest_back'?-a.facing:a.facing;
  if(t.mechanic==='sharp_turn'){a.facing*=-1;cells=geometry();}
  if(t.mechanic==='dash'){while(live(a)&&move(s,a,d)){};continue;}
- if(t.mechanic==='teleport'){const x=cells[0],b=at(s,x);if(b&&b!==a)swap(s,a,b);else if(!b){a.position=x;triggerTrap(s,a);}if(t.kind==='mirror')a.facing*=-1;continue;}
- if(t.mechanic==='swap_toss'){const x=a.position+a.facing,y=a.position-a.facing,b=at(s,x),c=at(s,y);if(x>=0&&x<s.cells&&y>=0&&y<s.cells&&!b?.heavy&&!c?.heavy){if(b)b.position=y;if(c)c.position=x;if(b)triggerTrap(s,b);if(c)triggerTrap(s,c);}continue;}
- if(t.mechanic==='trap'||t.mechanic==='thorns'){const x=cells[0];if(x!==undefined&&!at(s,x)&&!s.traps.some(o=>o.position===x)){if(t.mechanic==='trap')s.traps.push({position:x,damage,source:a.id,enchantment:ench});else s.actors.push({id:'barrier:'+s.turn+':'+t.id,side:a.side,position:x,facing:a.facing,hp:1,initialHp:1,shield:0,barrier:true,retaliation:damage});}continue;}
+ if(t.mechanic==='teleport'){coverage(cells);const x=cells[0],b=at(s,x);if(b&&b!==a)swap(s,a,b);else if(!b){a.position=x;triggerTrap(s,a);}if(t.kind==='mirror')a.facing*=-1;continue;}
+ if(t.mechanic==='swap_toss'){const x=a.position+a.facing,y=a.position-a.facing,b=at(s,x),c=at(s,y);coverage([x,y]);if(x>=0&&x<s.cells&&y>=0&&y<s.cells&&!b?.heavy&&!c?.heavy){if(b)b.position=y;if(c)c.position=x;if(b)triggerTrap(s,b);if(c)triggerTrap(s,c);}continue;}
+ if(t.mechanic==='trap'||t.mechanic==='thorns'){coverage(cells);const x=cells[0];if(x!==undefined&&!at(s,x)&&!s.traps.some(o=>o.position===x)){if(t.mechanic==='trap')s.traps.push({position:x,damage,source:a.id,enchantment:ench});else s.actors.push({id:'barrier:'+s.turn+':'+t.id,side:a.side,position:x,facing:a.facing,hp:1,initialHp:1,shield:0,barrier:true,retaliation:damage});}continue;}
  if(t.mechanic==='charge'){if(cells.length){while(live(a)&&Math.abs(cells[0]-a.position)>1&&move(s,a,d)){};if(Math.abs(cells[0]-a.position)!==1)cells=[];}else while(live(a)&&move(s,a,d)){};}
- if(t.mechanic==='phase'){let x=a.position+d;const crossed=[];while(x>=0&&x<s.cells&&at(s,x)){crossed.push(at(s,x));x+=d;}if(x>=0&&x<s.cells){a.position=x;triggerTrap(s,a);for(const b of crossed)strike(b,damage);}continue;}
- if(t.mechanic==='meteor'){const b=at(s,cells[0]);if(b){strike(b,damage);strike(at(s,a.position-a.facing),damage);}continue;}
- if(t.mechanic==='kunai'){for(let i=0;i<damage&&live(a);i++)strike(at(s,geometry()[0]),1);}
- else if(t.mechanic==='hookblade'){while(damage>0&&live(a)){const b=at(s,a.position+a.facing);if(!strike(b,damage))break;if(!move(s,a,a.facing))break;damage--;}}
+ if(t.mechanic==='phase'){let x=a.position+d;const crossed=[];while(x>=0&&x<s.cells&&at(s,x)){crossed.push(at(s,x));x+=d;}if(x>=0&&x<s.cells){coverage(crossed.map(b=>b.position));a.position=x;triggerTrap(s,a);for(const b of crossed)strike(b,damage);}continue;}
+ if(t.mechanic==='meteor'){const b=at(s,cells[0]);if(b){coverage([...cells,a.position-a.facing]);strike(b,damage);strike(at(s,a.position-a.facing),damage);}continue;}
+ coverage(cells);
+ if(t.mechanic==='kunai'){for(let i=0;i<damage&&live(a);i++){const xs=geometry();coverage(xs);strike(at(s,xs[0]),1);}}
+ else if(t.mechanic==='hookblade'){while(damage>0&&live(a)){coverage([a.position+a.facing]);const b=at(s,a.position+a.facing);if(!strike(b,damage))break;if(!move(s,a,a.facing))break;damage--;}}
  else for(const x of cells)strike(at(s,x),damage);
  if(t.mechanic==='crossbow')t.unloaded=true;
  emit(s,'attack',{id:a.id,tile:t.id,cells});}
