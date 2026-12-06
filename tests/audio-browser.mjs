@@ -35,5 +35,16 @@ try{
  for(const s of result.samples){assert(s.finite&&s.peak>0.0001&&s.peak<1&&s.energy>0,'invalid audio '+JSON.stringify(s));}
  assert.equal(result.clamped.master,1);assert.equal(result.clamped.combat,0);assert.equal(result.clamped.ambient,0);
  assert.deepEqual(result.profiles,['bamboo','water','courtyard','snow']);assert.equal(result.missCue,'spear');assert.equal(result.swapCue,null);
+ const music=await page.evaluate(async()=>{
+ const {tracks,score,musicProfile,renderScore,createMusicPlayer}=await import('/ui/music.mjs');
+ const plans=Object.keys(tracks).map(name=>{const s=score(name);return {name,style:s.style,length:s.length,voices:[...new Set(s.notes.map(n=>n.voice))],valid:s.notes.every(n=>n.at>=0&&n.duration>0&&n.at+n.duration<=s.length+.00001)};});
+ const renders=[];for(const name of ['road','companions']){const b=await renderScore(name,{sampleRate:12000});let peak=0,energy=0;for(const x of b.getChannelData(0)){peak=Math.max(peak,Math.abs(x));energy+=x*x;}renders.push({name,peak,energy,duration:b.duration});}
+ return {plans,renders,selection:[musicProfile({mode:'battle',region:'Bamboo Grove'}),musicProfile({mode:'battle',boss:true,day:7}),musicProfile({mode:'story',mood:'companions'}),musicProfile({mode:'story',phase:'victory'}),musicProfile({mode:'story',phase:'defeat'})]};
+ });
+ assert.equal(music.plans.length,9);for(const p of music.plans){assert(p.valid&&p.length>60);assert.equal(p.voices.includes('pulse'),p.style==='chip');}
+ for(const r of music.renders)assert(r.peak>0&&r.peak<1&&r.energy>0&&r.duration>60);
+ assert.deepEqual(music.selection,['bamboo','immortal','companions','return',null]);
+ assert.equal(await page.locator('[data-audio-level="music"]').inputValue(),'35');
+ console.log(JSON.stringify(music));
  assert.deepEqual(errors,[]);console.log(JSON.stringify(result));
 }finally{await browser.close();}
