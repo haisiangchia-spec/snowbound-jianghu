@@ -30,6 +30,7 @@ const tile=(s,id)=>s.tiles.find(t=>t.id===id)??fail('unknown tile');
 const emit=(s,type,data={})=>s.events.push({turn:s.turn,type,...data});
 function move(s,a,d){const x=a.position+d;if(x<0||x>=s.cells||at(s,x))return false; a.position=x;emit(s,'move',{id:a.id,position:x});triggerTrap(s,a);return true;}
 // Presentation trace: events only, no RNG, action or state-rule changes.
+function reverseFacing(s,a){a.facing*=-1;emit(s,'turn_facing',{id:a.id,facing:a.facing});}
 function attack(s,a,t){
  const before=s.actors.map(x=>({id:x.id,position:x.position,facing:x.facing,hp:x.hp}));
  const start=s.events.length;
@@ -39,7 +40,7 @@ function attack(s,a,t){
 }
 function resolveAttack(s,a,t){
  if(['bomb','corrupted_wave','corrupted_barrage','corrupted_pulse','corrupted_explosion'].includes(t.mechanic)){scheduleHazard(s,a,t.mechanic,{direction:t.direction??a.facing});return false;}
- if(t.mechanic==='turn_only'){a.facing*=-1;return false;}
+ if(t.mechanic==='turn_only'){reverseFacing(s,a);return false;}
  const modes=['damage','push','pull','swap','queue_age_bonus','hookblade','nonlethal','kunai','crossbow','chakram','mon','smoke','apply_curse','sai','flip','meteor','blazing','recoil','charge','phase','sharp_turn','swap_toss','dash','teleport','trap','thorns','signature'];const ench=t.enchantment??null;
  if(!modes.includes(t.mechanic)||!supported.has(t.target)||![null,'poison','ice','curse','double_strike','shockwave','perfect_strike','free_play'].includes(ench))fail('unsupported attack: '+t.id);
  let perfect=false;
@@ -54,7 +55,7 @@ function resolveAttack(s,a,t){
  if(t.mechanic==='push')displace(s,a,b,direction,t.distance??1);
  if(t.mechanic==='pull')displace(s,a,b,-direction,Math.max(0,Math.abs(b.position-a.position)-1));
  if(t.mechanic==='swap')swap(s,a,b);
- if(t.mechanic==='flip'&&live(b)&&!b.heavy)b.facing*=-1;
+ if(t.mechanic==='flip'&&live(b)&&!b.heavy)reverseFacing(s,b);
  if(t.mechanic==='blazing'&&!live(b))for(const d of [-1,1])hit(s,a,at(s,b.position+d),2,{kind:'explosion'});
  if(t.mechanic==='recoil'){displace(s,a,b,direction,1);displace(s,a,a,-direction,1);}
  return !live(b);}
@@ -68,9 +69,9 @@ function resolveAttack(s,a,t){
  let cells=geometry();
  const coverage=xs=>emit(s,'technique_coverage',{id:a.id,cells:[...new Set(xs.filter(x=>int(x,0,s.cells-1)))]});
  const d=t.target==='nearest_back'?-a.facing:a.facing;
- if(t.mechanic==='sharp_turn'){a.facing*=-1;cells=geometry();}
+ if(t.mechanic==='sharp_turn'){reverseFacing(s,a);cells=geometry();}
  if(t.mechanic==='dash'){while(live(a)&&move(s,a,d)){};continue;}
- if(t.mechanic==='teleport'){coverage(cells);const x=cells[0],b=at(s,x);if(b&&b!==a)swap(s,a,b);else if(!b){a.position=x;triggerTrap(s,a);}if(t.kind==='mirror')a.facing*=-1;continue;}
+ if(t.mechanic==='teleport'){coverage(cells);const x=cells[0],b=at(s,x);if(b&&b!==a)swap(s,a,b);else if(!b){a.position=x;triggerTrap(s,a);}if(t.kind==='mirror')reverseFacing(s,a);continue;}
  if(t.mechanic==='swap_toss'){const x=a.position+a.facing,y=a.position-a.facing,b=at(s,x),c=at(s,y);coverage([x,y]);if(x>=0&&x<s.cells&&y>=0&&y<s.cells&&!b?.heavy&&!c?.heavy){if(b)b.position=y;if(c)c.position=x;if(b)triggerTrap(s,b);if(c)triggerTrap(s,c);}continue;}
  if(t.mechanic==='trap'||t.mechanic==='thorns'){coverage(cells);const x=cells[0];if(x!==undefined&&!at(s,x)&&!s.traps.some(o=>o.position===x)){if(t.mechanic==='trap')s.traps.push({position:x,damage,source:a.id,enchantment:ench});else s.actors.push({id:'barrier:'+s.turn+':'+t.id,side:a.side,position:x,facing:a.facing,hp:1,initialHp:1,shield:0,barrier:true,retaliation:damage});}continue;}
  if(t.mechanic==='charge'){if(cells.length){while(live(a)&&Math.abs(cells[0]-a.position)>1&&move(s,a,d)){};if(Math.abs(cells[0]-a.position)!==1)cells=[];}else while(live(a)&&move(s,a,d)){};}
@@ -98,7 +99,7 @@ function lateTransitions(s){for(const a of s.actors.filter(b=>live(b)&&b.boss)){
 function lateTick(s){for(const a of s.actors.filter(live)){if(a.kind==='nobunaga'&&a.lightDirty){a.lightCycle++;a.lights=lights(s,a);a.lightDirty=false;}if(a.kind==='ieyasu')a.patience++;}}
 function enemyStep(s,a){if(a.offstage)return;if(a.status?.freeze>0){emit(s,'frozen_skip',{id:a.id});return;}const i=a.intent;if(!i)fail('missing scripted intention: '+a.id);if(a.ai&&s.policy.enemyAI){if(i.type!=='prepare'&&!i.holdPending)delete a.pending;if(i.type!=='move'||i.retreat)delete a.retreat;}
  if(a.boss&&i.type!=='prepare'&&i.type!=='turn')a.bossActions++;
- if(a.kind==='sato'&&a.act%2===1&&i.type!=='turn')a.actActions++;switch(i.type){case 'boss_swap':{const b=actor(s,i.targetId);if(b)swap(s,a,b);break;}case 'support_summon':{if(!at(s,i.position))spawnMid(s,a,i.kind,i.position);break;}case 'soul_cancel':a.soulCycle=0;a.skipSecondTriad=false;break;case 'soul_summon':{for(let j=0;j<2;j++){const x=Array.from({length:s.cells},(_,k)=>k).find(k=>!at(s,k));if(x!==undefined)spawnMid(s,a,'shadow_charger',x);}a.soulCycle++;break;}case 'soul_triad':{if(a.soulCycle===2)a.skipSecondTriad=!s.actors.some(b=>live(b)&&b.summonOwner===a.id);for(const x of [i.position-1,i.position,i.position+1]){const b=at(s,x);if(b)hit(s,a,b,1);}a.position=i.position;a.airborne=Boolean(at(s,i.position));a.soulCycle=(a.soulCycle+1)%4;break;}case 'soul_rise':a.airborne=true;if(a.status)delete a.status.poison;emit(s,'rise',{id:a.id,position:a.position});break;case 'soul_pulse':a.soulPulse=false;scheduleHazard(s,a,'corrupted_pulse');break;case 'statue_add':a.statueQueue.push(structuredClone(i.attack));break;case 'maku':{a.act++;a.actActions=0;a.offstage=true;const count=a.bossCorrupted?5:4;const index=a.act===2?(s.policy.satoFormation??0)%count:((a.lastFormation??0)+1)%count;a.lastFormation=index;for(const kind of formations[index]){const x=Array.from({length:s.cells},(_,j)=>j).find(j=>!at(s,j));if(x!==undefined)spawnMid(s,a,kind,x);}emit(s,'act',{id:a.id,act:a.act});break;}case 'sequence':if(!a.boss)fail('unsupported sequence');for(const action of i.actions){if(!live(a)||!live(actor(s,'player')))break;attack(s,a,{...action,id:'boss_sequence'});}if(i.comboIndex!==undefined)a.lastCombo=i.comboIndex;if(i.openingBarrage)a.openingBarrage=true;if(i.followup)a.followup=true;if(i.clearFollowup)a.followup=false;if(i.clearPatience)a.patience=0;if(i.clearStatue){a.statueQueue=[];a.statueCycle++;}break;case 'wait':break;case 'move':if(![-1,1].includes(i.direction))fail('invalid enemy direction');if(move(s,a,i.direction)&&a.ai&&i.dash)while(live(a)&&move(s,a,i.direction)){};if(i.clearRetreat)a.fumikoRetreat=false;break;case 'turn':a.facing*=-1;break;
+ if(a.kind==='sato'&&a.act%2===1&&i.type!=='turn')a.actActions++;switch(i.type){case 'boss_swap':{const b=actor(s,i.targetId);if(b)swap(s,a,b);break;}case 'support_summon':{if(!at(s,i.position))spawnMid(s,a,i.kind,i.position);break;}case 'soul_cancel':a.soulCycle=0;a.skipSecondTriad=false;break;case 'soul_summon':{for(let j=0;j<2;j++){const x=Array.from({length:s.cells},(_,k)=>k).find(k=>!at(s,k));if(x!==undefined)spawnMid(s,a,'shadow_charger',x);}a.soulCycle++;break;}case 'soul_triad':{if(a.soulCycle===2)a.skipSecondTriad=!s.actors.some(b=>live(b)&&b.summonOwner===a.id);for(const x of [i.position-1,i.position,i.position+1]){const b=at(s,x);if(b)hit(s,a,b,1);}a.position=i.position;a.airborne=Boolean(at(s,i.position));a.soulCycle=(a.soulCycle+1)%4;break;}case 'soul_rise':a.airborne=true;if(a.status)delete a.status.poison;emit(s,'rise',{id:a.id,position:a.position});break;case 'soul_pulse':a.soulPulse=false;scheduleHazard(s,a,'corrupted_pulse');break;case 'statue_add':a.statueQueue.push(structuredClone(i.attack));break;case 'maku':{a.act++;a.actActions=0;a.offstage=true;const count=a.bossCorrupted?5:4;const index=a.act===2?(s.policy.satoFormation??0)%count:((a.lastFormation??0)+1)%count;a.lastFormation=index;for(const kind of formations[index]){const x=Array.from({length:s.cells},(_,j)=>j).find(j=>!at(s,j));if(x!==undefined)spawnMid(s,a,kind,x);}emit(s,'act',{id:a.id,act:a.act});break;}case 'sequence':if(!a.boss)fail('unsupported sequence');for(const action of i.actions){if(!live(a)||!live(actor(s,'player')))break;attack(s,a,{...action,id:'boss_sequence'});}if(i.comboIndex!==undefined)a.lastCombo=i.comboIndex;if(i.openingBarrage)a.openingBarrage=true;if(i.followup)a.followup=true;if(i.clearFollowup)a.followup=false;if(i.clearPatience)a.patience=0;if(i.clearStatue){a.statueQueue=[];a.statueCycle++;}break;case 'wait':break;case 'move':if(![-1,1].includes(i.direction))fail('invalid enemy direction');if(move(s,a,i.direction)&&a.ai&&i.dash)while(live(a)&&move(s,a,i.direction)){};if(i.clearRetreat)a.fumikoRetreat=false;break;case 'turn':reverseFacing(s,a);break;
  case 'prepare':if(!a.ai||!s.policy.enemyAI)fail('unsupported enemy intention');a.pending=structuredClone(i.next);break;
  case 'shield':{if(!a.ai||!s.policy.enemyAI)fail('unsupported enemy intention');const b=actor(s,i.targetId);if(b&&live(b)&&!b.shield){b.shield=1;emit(s,'shield_gain',{target:b.id,source:a.id});}break;}
  case 'mark':if(!a.ai||!s.policy.enemyAI)fail('unsupported enemy intention');status(s,actor(s,'player'),'curse',1,a);break;
@@ -107,7 +108,7 @@ function enemyStep(s,a){if(a.offstage)return;if(a.status?.freeze>0){emit(s,'froz
 // Inputs are transactional: the source state never changes, even when a rule is unsupported.
 export function step(previous,input){if(previous.outcome!=='active')fail('battle ended');if(input.type==='use_item')return useItem(previous,input.index,{reroll:input.reroll});if(input.type==='sell_item')return sell(previous,input.index);if(input.type==='pickup_item')return pickup(previous,input.index);const s=structuredClone(previous),p=actor(s,'player');s.events=[];s.turnKills=0;s.comboStatusApplied=false;s.tileMoved=false;let advance=true;const used=new Set();let specialUsed=false;switch(input.type){
  case 'move':{const d=input.direction;if(![-1,1].includes(d))fail('invalid direction');if(at(s,p.position+d)&&p.hero){if(p.specialRemaining>0||!special(s,p,d))fail('blocked special movement');p.specialRemaining=p.specialCooldown;specialUsed=true;}else{if(!move(s,p,d))fail('blocked movement');if(p.hero==='shadow')while(live(p)&&move(s,p,d)){};}break;}
- case 'turn':if(level(s,'Two-Faced Dancer')){advance=false;if(p.lastInput==='turn')status(s,p,'curse',1,p);}p.facing*=-1;emit(s,'turn_facing',{id:p.id});break;
+ case 'turn':if(level(s,'Two-Faced Dancer')){advance=false;if(p.lastInput==='turn')status(s,p,'curse',1,p);}reverseFacing(s,p);break;
  case 'wait':break;
  case 'queue':{const t=tile(s,input.id);if(!ready(t)||s.queue.includes(t.id)||s.queue.length>=3)fail('cannot queue');s.queue.push(t.id);t.queuedAt=s.turn;advance=!(t.freePlay||t.enchantment==='free_play');emit(s,'queue',{id:t.id});break;}
  case 'remove':if(!s.queue.includes(input.id))fail('not queued');s.queue=s.queue.filter(x=>x!==input.id);advance=false;break;
