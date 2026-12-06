@@ -1,4 +1,4 @@
-import {createSoundscape} from './soundscape.mjs';
+import {createSoundscape,audioLevels,audioDefaults,ambienceProfile} from './soundscape.mjs';
 import {playChoreography} from './battle-choreography.mjs';
 import {poseReady,poseSource} from './pose-art.mjs';
 import {prologue,heroIntroduction,chapterStatus,decisionNote} from "./story-presentation.mjs";
@@ -43,12 +43,21 @@ options($('hero'),Object.keys(heroes).map(k=>[k,displayName('hero',k)]));options
 let b,history=[],inspect=null, session=null, profile=newProfile(), started=0, story=newStory(), freshVictory=false, pendingStart=null;
 let saveBlocked=false;
 /* Hit feedback is driven by resolved events, not inferred attacks. */
-let fxAudio,fxMixer,fxMute=false;
+let fxAudio,fxMixer,fxMute=false,fxLevels={...audioDefaults},fxEnvironment='courtyard';try{fxLevels=audioLevels(JSON.parse(localStorage.getItem('snowbound-audio-levels')??'{}'));}catch{}
 try{fxMute=localStorage.getItem('snowbound-fx-mute')==='1'}catch{}
 const fxButton=document.createElement('button');fxButton.type='button';
 function fxLabel(){fxButton.textContent='Sound: '+(fxMute?'Off':'On');fxButton.setAttribute('aria-pressed',String(!fxMute))}
 fxLabel();document.querySelector('header').append(fxButton);
-function fxArm(){if(fxMute)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;fxAudio??=new C();fxMixer??=createSoundscape(fxAudio);fxMixer.setMuted(fxMute);if(fxAudio.state==='suspended')fxAudio.resume().catch(()=>{})}catch{}}
+const audioSettings=document.createElement('button');audioSettings.type='button';audioSettings.textContent='Audio settings';audioSettings.id='audio-settings';document.querySelector('header').append(audioSettings);
+const audioDialog=document.createElement('dialog');audioDialog.id='audio-dialog';audioDialog.setAttribute('aria-label','Audio settings');audioDialog.style.cssText='max-width:min(90vw,380px);width:340px;padding:20px;border:1px solid #555;border-radius:6px;';audioDialog.innerHTML='<h2>Audio settings</h2><p>Adjust the original Jianghu soundscape.</p><div data-audio-sliders></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" data-audio-preview>Test sound</button><button type="button" data-audio-reset>Reset</button><button type="button" data-audio-close>Close</button></div>';document.body.append(audioDialog);
+function saveAudioLevels(){try{localStorage.setItem('snowbound-audio-levels',JSON.stringify(fxLevels))}catch{}fxMixer?.setLevels(fxLevels);}
+function audioSliders(){const list=audioDialog.querySelector('[data-audio-sliders]');list.replaceChildren();for(const [key,label] of Object.entries({master:'Master volume',combat:'Combat effects',interface:'Interface effects',ambient:'Environmental ambience'})){const row=document.createElement('label');row.style.cssText='display:block;margin:12px 0';const text=document.createElement('span');text.textContent=label+' ';const output=document.createElement('output');output.textContent=Math.round(fxLevels[key]*100)+'%';const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max='100';slider.step='5';slider.value=String(Math.round(fxLevels[key]*100));slider.dataset.audioLevel=key;slider.setAttribute('aria-label',label);slider.style.cssText='display:block;width:100%;margin-top:5px';slider.addEventListener('input',()=>{fxLevels[key]=Number(slider.value)/100;output.textContent=slider.value+'%';saveAudioLevels();});row.append(text,output,slider);list.append(row);}}
+audioSettings.onclick=()=>{fxArm();audioSliders();audioDialog.showModal();};
+audioDialog.querySelector('[data-audio-close]').onclick=()=>audioDialog.close();
+audioDialog.querySelector('[data-audio-reset]').onclick=()=>{fxLevels={...audioDefaults};saveAudioLevels();audioSliders();};
+audioDialog.querySelector('[data-audio-preview]').onclick=()=>{fxArm();fxCue('spear');fxCue('hit',160);fxCue('queue',420);};
+document.addEventListener('visibilitychange',()=>{if(fxMixer)fxMixer.setEnvironment(document.hidden?null:fxEnvironment);});
+function fxArm(){if(fxMute)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;fxAudio??=new C();fxMixer??=createSoundscape(fxAudio);fxMixer.setMuted(fxMute);fxMixer.setLevels(fxLevels);if(fxAudio.state==='suspended')fxAudio.resume().then(()=>fxMixer?.setEnvironment(document.hidden?null:fxEnvironment)).catch(()=>{});else fxMixer.setEnvironment(document.hidden?null:fxEnvironment)}catch{}}
 fxButton.onclick=()=>{fxMute=!fxMute;try{localStorage.setItem('snowbound-fx-mute',fxMute?'1':'0')}catch{}fxLabel();fxMixer?.setMuted(fxMute);fxArm()};
 document.addEventListener('pointerdown',fxArm,{passive:true});document.addEventListener('keydown',fxArm);
 const fxStyle=document.createElement('style');fxStyle.textContent=`
@@ -181,7 +190,7 @@ function tileCard(t,i){const queued=b.queue.includes(t.id),disabled=b.outcome!==
 let encounterAcknowledged=null;
 function encounterKey(r){return [r.hero,r.day,r.region,r.level,r.history.length].join(':');}
 function briefingPending(){return !!(session&&session.run.phase==='combat'&&b?.turn===0&&encounterAcknowledged!==encounterKey(session.run));}
-function screenMode(mode){document.body.dataset.screen=mode;const training=document.querySelector('.training-tools');if(training&&mode!=='home')training.open=false;const log=$('log')?.closest('details');if(log&&mode!=='battle')log.open=false;}
+function screenMode(mode){document.body.dataset.screen=mode;fxEnvironment=ambienceProfile(session?.run?.region??'',mode);fxMixer?.setEnvironment(document.hidden?null:fxEnvironment);const training=document.querySelector('.training-tools');if(training&&mode!=='home')training.open=false;const log=$('log')?.closest('details');if(log&&mode!=='battle')log.open=false;}
 // Finale navigation is presentation state only; established choices are never mutated.
 function showFinale(index){
  const scenes=ending(story),total=scenes.length;
