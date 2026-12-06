@@ -195,7 +195,7 @@ function tileCard(t,i){const queued=b.queue.includes(t.id),disabled=b.outcome!==
 let encounterAcknowledged=null;
 function encounterKey(r){return [r.hero,r.day,r.region,r.level,r.history.length].join(':');}
 function briefingPending(){return !!(session&&session.run.phase==='combat'&&b?.turn===0&&encounterAcknowledged!==encounterKey(session.run));}
-function screenMode(mode,mood){document.body.dataset.screen=mode;const run=session?.run;fxEnvironment=ambienceProfile(run?.region??'',mode);fxMusic=musicProfile({mode,region:run?.region,phase:mode==='home'?'':run?.phase,boss:mode==='battle'&&b?.actors?.some(a=>a.boss&&a.hp>0),day:run?.day??b?.policy?.day??1,mood});syncAudioScene();const training=document.querySelector('.training-tools');if(training&&mode!=='home')training.open=false;const log=$('log')?.closest('details');if(log&&mode!=='battle')log.open=false;}
+function screenMode(mode,mood){document.body.dataset.screen=mode;const run=session?.run;fxEnvironment=ambienceProfile(run?.region??'',mode,run&&(mode==='story'||mode==='battle')?(encounterContext(run)?.place??storyRegion(run.hero,run.region,run.day)):'');fxMusic=musicProfile({mode,region:run?.region,phase:mode==='home'?'':run?.phase,boss:mode==='battle'&&b?.actors?.some(a=>a.boss&&a.hp>0),day:run?.day??b?.policy?.day??1,mood});syncAudioScene();const training=document.querySelector('.training-tools');if(training&&mode!=='home')training.open=false;const log=$('log')?.closest('details');if(log&&mode!=='battle')log.open=false;}
 // Finale navigation is presentation state only; established choices are never mutated.
 function showFinale(index){
  const scenes=ending(story),total=scenes.length;
