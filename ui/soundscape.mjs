@@ -57,8 +57,74 @@ export function techniqueCue(b,visual){
 }
 export const audioDefaults=Object.freeze({master:.75,combat:.85,interface:.45,ambient:.20,music:.35});
 export function audioLevels(input={}){return Object.fromEntries(Object.entries(audioDefaults).map(([k,v])=>[k,Number.isFinite(input?.[k])?Math.max(0,Math.min(1,input[k])):v]));}
-export function ambienceProfile(region='',mode='battle'){if(mode==='home'||mode==='management')return 'courtyard';if(mode==='story')return 'courtyard';if(/bamboo|forest|grove/i.test(region))return 'bamboo';if(/port|river|coast/i.test(region))return 'water';if(/shrine|temple|castle|palace/i.test(region))return 'courtyard';return 'snow';}
-const environments={snow:[420,.55,.075],bamboo:[1250,.75,.047],water:[300,.42,.085],courtyard:[720,.5,.035]};
+// Shared geographic classification keeps the story and combat soundscape aligned.
+export function ambienceProfile(region='',mode='battle',place=''){
+ if(mode==='home'||mode==='management')return 'courtyard';
+ const p=String(place).toLowerCase();
+ if(p){
+  if(/river|waterfront|dock|ferry|coastal|quay|harbou?r/.test(p))return 'water';
+  if(/spring/.test(p))return 'springs';
+  if(/cave|cavern|tomb|vault|inner.*chamber/.test(p))return 'cavern';
+  if(/ruin|abandoned.*compound|failed anchor|ancient.*altar/.test(p))return 'ruins';
+  if(/bamboo|forest|grove|garden/.test(p))return 'bamboo';
+  if(/sanctuary|shrine|temple|pavilion|wudang|longhu|qingcheng/.test(p))return 'temple';
+  if(/estate|court|library|archive|repository|hall|compound|city|facility|prison|laboratory|headquarters|observatory/.test(p))return 'courtyard';
+  if(/road|outskirts|mount|frontier|border|plain|pass|post/.test(p))return 'snow';
+ }
+ if(/bamboo|forest|grove/i.test(region))return 'bamboo';
+ if(/port|river|coast/i.test(region))return 'water';
+ if(/spring/i.test(region))return 'springs';
+ if(/cave/i.test(region))return 'cavern';
+ if(/forsaken|ruin/i.test(region))return 'ruins';
+ if(/shrine|temple|castle|palace/i.test(region))return 'courtyard';
+ return mode==='story'&&!region?'courtyard':'snow';
+}
+// Long seamless beds with distinct layers and sparse non-musical environmental details.
+const environments={
+ snow:{layers:[[320,.7,.22,.11],[1050,.65,.08,.073]],detail:'gust'},
+ bamboo:{layers:[[1600,.65,.15,.22],[450,.8,.10,.11]],detail:'bird'},
+ water:{layers:[[390,.6,.23,.18],[1900,.55,.11,.29]],detail:'lap'},
+ courtyard:{layers:[[720,.8,.09,.09],[250,.8,.05,.12]],detail:'footstep'},
+ temple:{layers:[[450,.6,.13,.09],[1250,.6,.06,.17]],detail:'chime'},
+ ruins:{layers:[[220,1.2,.19,.11],[850,1.4,.06,.07]],detail:'creak'},
+ cavern:{layers:[[160,1.3,.10,.08],[680,1.2,.035,.1]],detail:'drop'},
+ springs:{layers:[[550,.8,.18,.24],[1700,.6,.09,.31]],detail:'bubble'}
+};
+export function renderAmbience(context,name){
+ const spec=environments[name];if(!spec)throw Error('Unknown ambience '+name);
+ const rate=context.sampleRate,N=rate*32,out=context.createBuffer(2,N,rate);
+ let seed=123456+name.split('').reduce((s,x)=>s+x.charCodeAt(0),0);
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ // One-pole band-limited noise, independent stereo layers, slow periodic gusts.
+ for(let ch=0;ch<2;ch++){
+  const data=out.getChannelData(ch);
+  for(const [hz,q,amp,mod] of spec.layers){
+   const a=1-Math.exp(-2*Math.PI*hz/rate),b=1-Math.exp(-2*Math.PI*hz/(rate*(2+q*2)));let hi=0,lo=0;
+   for(let i=0;i<N;i++){const white=random()*2-1;hi+=a*(white-hi);lo+=b*(hi-lo);const t=i/rate;const swell=.7+.22*Math.sin(2*Math.PI*Math.round(mod*32)*t/32+ch*.55)+.08*Math.cos(2*Math.PI*3*t/32);data[i]+=(hi-lo)*amp*3.6*swell;}
+  }
+ }
+ // Each detail is a quiet, widely spaced sound with natural decay and stereo placement.
+ function event(at,dur,kind,pan){
+  const n=Math.floor(dur*rate),start=Math.floor(at*rate);let smooth=0;
+  for(let i=0;i<n;i++){
+   const t=i/rate,x=t/dur,noise=random()*2-1;smooth=.94*smooth+.06*noise;let v=0;
+   const env=Math.min(1,t/.018)*Math.max(0,1-x);
+   if(kind==='bird')v=Math.sin(2*Math.PI*(2200*t+460*t*t/dur)+.7*Math.sin(2*Math.PI*18*t))*.035*env*Math.sin(Math.PI*x)**2;
+   if(kind==='chime')v=(Math.sin(2*Math.PI*830*t)+.32*Math.sin(2*Math.PI*1327*t)+.18*Math.sin(2*Math.PI*2110*t))*.026*Math.exp(-t*2.8)*Math.min(t/.012,1)*Math.min(1,(dur-t)/.08);
+   if(kind==='drop'||kind==='bubble')v=Math.sin(2*Math.PI*(520*t+680*.035*(1-Math.exp(-t/.035))))*.046*Math.exp(-t*13)*env;
+   if(kind==='creak')v=(Math.sin(2*Math.PI*(90*t+25*Math.sin(t*3)))+.3*noise)*.012*Math.sin(Math.PI*x)**2;
+   if(kind==='footstep')v=smooth*.13*Math.exp(-t*10)*env;
+   if(kind==='gust'||kind==='lap')v=smooth*.16*Math.sin(Math.PI*x)**2;
+   const j=(start+i)%N;out.getChannelData(0)[j]+=v*Math.sqrt((1-pan)/2);out.getChannelData(1)[j]+=v*Math.sqrt((1+pan)/2);
+  }
+ }
+ const kind=spec.detail, count=kind==='bubble'?14:kind==='drop'?7:kind==='lap'?8:kind==='footstep'?5:kind==='bird'?5:3;
+ for(let i=0;i<count;i++){const at=1+(i+random()*.7)*30/count,pan=random()*1.4-.7;const dur=kind==='gust'||kind==='lap'?2.1:kind==='chime'?2.8:kind==='creak'?.9:kind==='bird'?.35:.3;event(at,dur,kind,pan);if(kind==='bird')event(at+.46,.22,kind,pan);if(kind==='drop')event(at+.18,.24,kind,pan*.7);}
+ // Blend the loop boundary, preserving a continuous bed rather than restarting per screen.
+ const edge=Math.floor(rate*.06);
+ for(let ch=0;ch<2;ch++){const data=out.getChannelData(ch);for(let i=0;i<edge;i++){const a=i/edge;const m=(data[i]+data[N-edge+i])*.5;data[i]=m*(1-a)+data[i]*a;data[N-edge+i]=data[N-edge+i]*(1-a)+m*a;}}
+ return out;
+}
 const ui=new Set(['queue','remove','execute','invalid','coin','upgrade','reroll']);
 export function createSoundscape(context){
  const master=context.createGain(),combat=context.createGain(),interfaceBus=context.createGain(),ambientBus=context.createGain(),musicBus=context.createGain(),limiter=context.createDynamicsCompressor();
@@ -68,12 +134,15 @@ export function createSoundscape(context){
  const buffer=context.createBuffer(1,Math.ceil(context.sampleRate*.45),context.sampleRate),data=buffer.getChannelData(0);
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  let active=0,muted=false;const sources=new Set();
- let environment=null,bed=null,bedBuffer=null;
- function stopBed(){if(!bed)return;const old=bed;bed=null;const now=context.currentTime;old.gain.gain.cancelScheduledValues(now);old.gain.gain.setTargetAtTime(0,now,.07);try{old.source.stop(now+.35);old.lfo.stop(now+.35);}catch{}}
- function updateBed(){if(muted||!environment||context.state!=='running'||levels.ambient===0){stopBed();return;}if(bed?.name===environment)return;stopBed();
-  if(!bedBuffer){bedBuffer=context.createBuffer(1,context.sampleRate*4,context.sampleRate);const samples=bedBuffer.getChannelData(0);let last=0;for(let i=0;i<samples.length;i++){last=.97*last+.03*(Math.random()*2-1);samples[i]=last*3;}const edge=Math.min(256,samples.length/2);for(let i=0;i<edge;i++){samples[i]*=i/edge;samples[samples.length-1-i]*=i/edge;}}
-  const [hz,q,amp]=environments[environment],source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain(),lfo=context.createOscillator(),depth=context.createGain(),now=context.currentTime;
-  source.buffer=bedBuffer;source.loop=true;filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=0;gain.gain.setTargetAtTime(amp,now,.18);lfo.frequency.value=.17;depth.gain.value=amp*.28;source.connect(filter);filter.connect(gain);gain.connect(ambientBus);lfo.connect(depth);depth.connect(gain.gain);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();lfo.disconnect();depth.disconnect();};source.start();lfo.start();bed={name:environment,source,lfo,gain};
+ let environment=null,bed=null;const bedCache=new Map();
+ function stopBed(){if(!bed)return;const old=bed;bed=null;const now=context.currentTime;old.gain.gain.cancelScheduledValues(now);old.gain.gain.setTargetAtTime(0,now,.18);try{old.source.stop(now+.9);}catch{}}
+ function updateBed(){
+  if(muted||!environment||context.state!=='running'||levels.ambient===0){stopBed();return;}
+  if(bed?.name===environment)return;
+  let buffer=bedCache.get(environment);if(!buffer){buffer=renderAmbience(context,environment);bedCache.set(environment,buffer);if(bedCache.size>3)bedCache.delete(bedCache.keys().next().value);}
+  stopBed();const source=context.createBufferSource(),gain=context.createGain(),now=context.currentTime;
+  source.buffer=buffer;source.loop=true;gain.gain.value=0;gain.gain.setTargetAtTime(1,now,.22);source.connect(gain);gain.connect(ambientBus);
+  source.onended=()=>{source.disconnect();gain.disconnect();};source.start();bed={name:environment,source,gain};
  }
  function play(name,delay=0){
   if(muted||context.state!=='running'||!palette[name]||active+palette[name].length>48)return;
