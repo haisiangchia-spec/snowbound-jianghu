@@ -54,15 +54,26 @@ export function techniqueCue(b,visual){
  if(['bo','tetsubo','nagiboku'].includes(b.tile))return 'staff';
  return ({spear:'spear',projectile:'arrow',chain:'chain',qi:'qi',hazard:'cultivate'})[visual]??'slash';
 }
+export const audioDefaults=Object.freeze({master:.75,combat:.85,interface:.45,ambient:.20});
+export function audioLevels(input={}){return Object.fromEntries(Object.entries(audioDefaults).map(([k,v])=>[k,Number.isFinite(input?.[k])?Math.max(0,Math.min(1,input[k])):v]));}
+export function ambienceProfile(region='',mode='battle'){if(mode==='home'||mode==='management')return 'courtyard';if(mode==='story')return 'courtyard';if(/bamboo|forest|grove/i.test(region))return 'bamboo';if(/port|river|coast/i.test(region))return 'water';if(/shrine|temple|castle|palace/i.test(region))return 'courtyard';return 'snow';}
+const environments={snow:[420,.55,.075],bamboo:[1250,.75,.047],water:[300,.42,.085],courtyard:[720,.5,.035]};
 const ui=new Set(['queue','remove','execute','invalid','coin','upgrade','reroll']);
 export function createSoundscape(context){
- const master=context.createGain(),combat=context.createGain(),interfaceBus=context.createGain(),limiter=context.createDynamicsCompressor();
- master.gain.value=.75;combat.gain.value=.85;interfaceBus.gain.value=.45;
+ const master=context.createGain(),combat=context.createGain(),interfaceBus=context.createGain(),ambientBus=context.createGain(),limiter=context.createDynamicsCompressor();
+ let levels={...audioDefaults};master.gain.value=levels.master;combat.gain.value=levels.combat;interfaceBus.gain.value=levels.interface;ambientBus.gain.value=levels.ambient;
  limiter.threshold.value=-14;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.12;
- combat.connect(master);interfaceBus.connect(master);master.connect(limiter);limiter.connect(context.destination);
+ combat.connect(master);interfaceBus.connect(master);ambientBus.connect(master);master.connect(limiter);limiter.connect(context.destination);
  const buffer=context.createBuffer(1,Math.ceil(context.sampleRate*.45),context.sampleRate),data=buffer.getChannelData(0);
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  let active=0,muted=false;const sources=new Set();
+ let environment=null,bed=null,bedBuffer=null;
+ function stopBed(){if(!bed)return;const old=bed;bed=null;const now=context.currentTime;old.gain.gain.cancelScheduledValues(now);old.gain.gain.setTargetAtTime(0,now,.07);try{old.source.stop(now+.35);old.lfo.stop(now+.35);}catch{}}
+ function updateBed(){if(muted||!environment||context.state!=='running'||levels.ambient===0){stopBed();return;}if(bed?.name===environment)return;stopBed();
+  if(!bedBuffer){bedBuffer=context.createBuffer(1,context.sampleRate*4,context.sampleRate);const samples=bedBuffer.getChannelData(0);let last=0;for(let i=0;i<samples.length;i++){last=.97*last+.03*(Math.random()*2-1);samples[i]=last*3;}const edge=Math.min(256,samples.length/2);for(let i=0;i<edge;i++){samples[i]*=i/edge;samples[samples.length-1-i]*=i/edge;}}
+  const [hz,q,amp]=environments[environment],source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain(),lfo=context.createOscillator(),depth=context.createGain(),now=context.currentTime;
+  source.buffer=bedBuffer;source.loop=true;filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=0;gain.gain.setTargetAtTime(amp,now,.18);lfo.frequency.value=.17;depth.gain.value=amp*.28;source.connect(filter);filter.connect(gain);gain.connect(ambientBus);lfo.connect(depth);depth.connect(gain.gain);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();lfo.disconnect();depth.disconnect();};source.start();lfo.start();bed={name:environment,source,lfo,gain};
+ }
  function play(name,delay=0){
   if(muted||context.state!=='running'||!palette[name]||active+palette[name].length>48)return;
   const start=context.currentTime+Math.max(0,delay)/1000+.008,variation=.95+Math.random()*.10,bus=ui.has(name)?interfaceBus:combat;
@@ -74,5 +85,5 @@ export function createSoundscape(context){
    g.connect(bus);active++;sources.add(src);src.onended=()=>{sources.delete(src);active--;src.disconnect();filter?.disconnect();g.disconnect();};src.start(at);src.stop(at+d+.005);
   }
  }
- return {play,setMuted(value){if(muted===value)return;muted=value;master.gain.setTargetAtTime(muted?0:.75,context.currentTime,.012);if(muted)for(const source of sources)try{source.stop(context.currentTime+.02)}catch{}},setLevels({master:volume=.75,combat:fx=.85,interface:uiVolume=.45}={}){const clamp=x=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):1;master.gain.setTargetAtTime(muted?0:clamp(volume),context.currentTime,.02);combat.gain.setTargetAtTime(clamp(fx),context.currentTime,.02);interfaceBus.gain.setTargetAtTime(clamp(uiVolume),context.currentTime,.02);}};
+ return {play,setMuted(value){if(muted===value)return;muted=value;master.gain.setTargetAtTime(muted?0:levels.master,context.currentTime,.012);if(muted)for(const source of sources)try{source.stop(context.currentTime+.02)}catch{};updateBed();},setLevels(input){levels=audioLevels(input);const now=context.currentTime;master.gain.setTargetAtTime(muted?0:levels.master,now,.02);combat.gain.setTargetAtTime(levels.combat,now,.02);interfaceBus.gain.setTargetAtTime(levels.interface,now,.02);ambientBus.gain.setTargetAtTime(levels.ambient,now,.02);updateBed();},setEnvironment(name){environment=Object.hasOwn(environments,name)?name:null;updateBed();}};
 }
