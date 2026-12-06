@@ -1,3 +1,4 @@
+import {createMusicPlayer} from './music.mjs';
 // Original procedural wuxia sound palette. No external samples or music.
 // Each layer: [wave/filter, start Hz, end Hz, seconds, gain, offset seconds].
 const n=(f,d,g,o=0,end=f)=>['noise',f,end,d,g,o];
@@ -54,16 +55,16 @@ export function techniqueCue(b,visual){
  if(['bo','tetsubo','nagiboku'].includes(b.tile))return 'staff';
  return ({spear:'spear',projectile:'arrow',chain:'chain',qi:'qi',hazard:'cultivate'})[visual]??'slash';
 }
-export const audioDefaults=Object.freeze({master:.75,combat:.85,interface:.45,ambient:.20});
+export const audioDefaults=Object.freeze({master:.75,combat:.85,interface:.45,ambient:.20,music:.35});
 export function audioLevels(input={}){return Object.fromEntries(Object.entries(audioDefaults).map(([k,v])=>[k,Number.isFinite(input?.[k])?Math.max(0,Math.min(1,input[k])):v]));}
 export function ambienceProfile(region='',mode='battle'){if(mode==='home'||mode==='management')return 'courtyard';if(mode==='story')return 'courtyard';if(/bamboo|forest|grove/i.test(region))return 'bamboo';if(/port|river|coast/i.test(region))return 'water';if(/shrine|temple|castle|palace/i.test(region))return 'courtyard';return 'snow';}
 const environments={snow:[420,.55,.075],bamboo:[1250,.75,.047],water:[300,.42,.085],courtyard:[720,.5,.035]};
 const ui=new Set(['queue','remove','execute','invalid','coin','upgrade','reroll']);
 export function createSoundscape(context){
- const master=context.createGain(),combat=context.createGain(),interfaceBus=context.createGain(),ambientBus=context.createGain(),limiter=context.createDynamicsCompressor();
- let levels={...audioDefaults};master.gain.value=levels.master;combat.gain.value=levels.combat;interfaceBus.gain.value=levels.interface;ambientBus.gain.value=levels.ambient;
+ const master=context.createGain(),combat=context.createGain(),interfaceBus=context.createGain(),ambientBus=context.createGain(),musicBus=context.createGain(),limiter=context.createDynamicsCompressor();
+ let levels={...audioDefaults};master.gain.value=levels.master;combat.gain.value=levels.combat;interfaceBus.gain.value=levels.interface;ambientBus.gain.value=levels.ambient;musicBus.gain.value=levels.music;
  limiter.threshold.value=-14;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.12;
- combat.connect(master);interfaceBus.connect(master);ambientBus.connect(master);master.connect(limiter);limiter.connect(context.destination);
+ combat.connect(master);interfaceBus.connect(master);ambientBus.connect(master);musicBus.connect(master);const music=createMusicPlayer(context,musicBus);let musicName=null;master.connect(limiter);limiter.connect(context.destination);
  const buffer=context.createBuffer(1,Math.ceil(context.sampleRate*.45),context.sampleRate),data=buffer.getChannelData(0);
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
  let active=0,muted=false;const sources=new Set();
@@ -85,5 +86,5 @@ export function createSoundscape(context){
    g.connect(bus);active++;sources.add(src);src.onended=()=>{sources.delete(src);active--;src.disconnect();filter?.disconnect();g.disconnect();};src.start(at);src.stop(at+d+.005);
   }
  }
- return {play,setMuted(value){if(muted===value)return;muted=value;master.gain.setTargetAtTime(muted?0:levels.master,context.currentTime,.012);if(muted)for(const source of sources)try{source.stop(context.currentTime+.02)}catch{};updateBed();},setLevels(input){levels=audioLevels(input);const now=context.currentTime;master.gain.setTargetAtTime(muted?0:levels.master,now,.02);combat.gain.setTargetAtTime(levels.combat,now,.02);interfaceBus.gain.setTargetAtTime(levels.interface,now,.02);ambientBus.gain.setTargetAtTime(levels.ambient,now,.02);updateBed();},setEnvironment(name){environment=Object.hasOwn(environments,name)?name:null;updateBed();}};
+ return {play,setMusic(name){musicName=name;music.setEnabled(!muted&&levels.music>0);void music.select(name);},setMuted(value){if(muted===value)return;muted=value;master.gain.setTargetAtTime(muted?0:levels.master,context.currentTime,.012);if(muted)for(const source of sources)try{source.stop(context.currentTime+.02)}catch{};music.setEnabled(!muted&&levels.music>0);updateBed();},setLevels(input){levels=audioLevels(input);const now=context.currentTime;master.gain.setTargetAtTime(muted?0:levels.master,now,.02);combat.gain.setTargetAtTime(levels.combat,now,.02);interfaceBus.gain.setTargetAtTime(levels.interface,now,.02);ambientBus.gain.setTargetAtTime(levels.ambient,now,.02);musicBus.gain.setTargetAtTime(levels.music,now,.02);music.setEnabled(!muted&&levels.music>0);updateBed();},setEnvironment(name){environment=Object.hasOwn(environments,name)?name:null;updateBed();}};
 }
