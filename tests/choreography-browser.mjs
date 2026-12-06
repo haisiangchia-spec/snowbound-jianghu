@@ -15,6 +15,9 @@ import {encodeSave,SAVE_KEY} from '../ui/save.mjs';
 import {chineseTechniques,choreographyPlan} from '../ui/battle-choreography.mjs';
 const cases=[
  {name:'dash',tiles:['dash'],target:4,fx:null,moving:'player'},
+ {name:'innate-swap-friendly-fire',tiles:[],start:2,target:3,action:'move',friendlyFire:true},
+ {name:'smoke-swap-friendly-fire',hero:'ronin',tiles:['smoke_bomb'],start:2,target:3,friendlyFire:true},
+ {name:'hit-before-enemy-walk',tiles:['katana'],start:1,target:2,enemyIntent:{type:'move',direction:1},hitThenWalk:true},
  {name:'turn-before-enemy-move',tiles:[],start:1,target:4,action:'turn',enemyIntent:{type:'move',direction:-1},turnCheck:true},
  {name:'turn-back-before-enemy-move',tiles:[],start:1,target:4,facing:-1,action:'turn',enemyIntent:{type:'move',direction:-1},turnCheck:true},
  {name:'smoke-swap',hero:'ronin',tiles:['smoke_bomb'],target:3,moving:'player',swap:true},
@@ -46,16 +49,19 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const b=session.run.battle,p=b.actors[0],e=b.actors.find(a=>a.side==='enemy');
  assert(b.cells>=5&&e);
  b.actors=[p,e];p.position=test.start??0;p.facing=test.facing??1;e.position=test.target;e.hp=20;e.initialHp=20;e.intent=test.enemyIntent??{type:'wait'};e.heavy=false;e.airborne=false;e.offstage=false;b.turn=1;
+ if(test.friendlyFire){e.shield=0;e.status={};e.intent={type:'move',direction:-1};p.specialRemaining=0;const attacker={...structuredClone(e),id:'test-attacker',position:1,facing:1,shield:0,intent:{type:'attack',ability:'sword',mechanic:'damage',target:'front_1',damage:2}};b.actors=[p,attacker,e];}
+ if(test.hitThenWalk){e.shield=0;e.status={};}
  b.tiles=test.tiles.map((k,i)=>instantiateTile(k,'test-'+i));b.queue=b.tiles.map(t=>t.id);
- const action=test.action??'execute';const predicted=profileStep(session,{type:'combat',action:{type:action}},{elapsedSeconds:1});
+ const action=test.action??'execute';const input=action==='move'?{type:'move',direction:1}:{type:action};const predicted=profileStep(session,{type:'combat',action:input},{elapsedSeconds:1});
  const beats=choreographyPlan(b.actors,predicted.run.lastCombatEvents,predicted.run.battle.actors);
+ if(test.friendlyFire){const events=predicted.run.lastCombatEvents,sw=events.findIndex(x=>x.type==='swap'),hit=events.findIndex(x=>x.type==='damage'&&x.source==='test-attacker'&&x.target===e.id);assert(sw>=0&&hit>sw,'friendly fire must resolve after swap: '+JSON.stringify(events));assert.equal(events[hit].amount,2);assert.equal(predicted.run.battle.actors.find(a=>a.id===e.id).hp,20-2-(test.tiles.length?1:0));assert.equal(predicted.run.battle.actors.find(a=>a.id==='player').hp,p.hp);console.log(JSON.stringify({friendlyFireEngine:test.name,hpBefore:e.hp,hpAfter:predicted.run.battle.actors.find(a=>a.id===e.id).hp,events}));}
  if(test.turnCheck){assert.equal(beats[0].type,'turn');assert(beats.some(x=>x.type==='move'&&x.id===e.id));}else assert(beats.some(x=>x.type==='technique'));
  const movingId=test.moving==='player'?'player':test.moving==='enemy'?e.id:null;
  const save=encodeSave({profile:session.profile,story:newStory(),session,elapsedMs:1000,history:[],freshVictory:false});
  await page.addInitScript(({key,save})=>localStorage.setItem(key,save),{key:SAVE_KEY,save});
  await page.goto('http://127.0.0.1:8765/');
  await page.locator('.field').waitFor();await page.evaluate(()=>document.fonts.ready);
- assert.equal(await page.locator('[data-actor="player"] .sprite').getAttribute('data-pose'),test.turnCheck?'idle':'ready','initial art must be loaded');
+ assert.equal(await page.locator('[data-actor="player"] .sprite').getAttribute('data-pose'),test.tiles.length?'ready':'idle','initial art must be loaded');
  const readySize=await page.locator('[data-actor="player"] .sprite').evaluate(el=>[el.offsetWidth,el.offsetHeight]);
  const result=await page.evaluate(async({movingId,enemyId,action})=>{
  const game=document.querySelector('#game'),field=game.querySelector('.field'),frames=[];
@@ -64,7 +70,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const planning=id=>wrapper(id)?.querySelector('.queued,.intent');
  const rect=el=>{const r=el?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height]:null};
  const base={field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),moving:rect(actor(movingId)),planning:rect(planning(movingId)),player:rect(actor('player')),enemy:rect(actor(enemyId)),playerPlan:rect(planning('player')),enemyPlan:rect(planning(enemyId)),playerSprite:rect(actor('player')?.querySelector('.sprite')),enemySprite:rect(actor(enemyId)?.querySelector('.sprite'))};
- const start=performance.now();game.querySelector('[data-action="'+action+'"]').click();
+ const start=performance.now();const control=action==='move'?game.querySelector('[data-action="move"][data-direction="1"], [data-action="right"], [data-action="move-right"]'):game.querySelector('[data-action="'+action+'"]');if(!control)throw Error('missing action control: '+action);control.click();
  while(performance.now()-start<2200){
   const layer=field.querySelector('.choreo-layer');
   const visible=el=>Number(getComputedStyle(el).opacity)>.15;
@@ -101,6 +107,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  assert(live.every(f=>f.inert),'input unlocked during choreography');
  assert(result.frames.at(-1).ms<1800,'animation exceeded responsiveness budget');
  const has=(f,k)=>f.effects.some(e=>e.type.split(' ').includes(k));
+ if(test.friendlyFire||test.hitThenWalk){const hits=live.filter(f=>f.effects.some(x=>x.type.includes('choreo-impact')&&x.targetId===e.id));assert(hits.length>2,'missing visible damage on enemy');const end=hits.at(-1),start=hits[0];assert(hits.every(f=>Math.abs(f.enemy[0]-start.enemy[0])<=2),'struck enemy moved while damage feedback remained visible');assert(live.some(f=>f.ms>end.ms&&Math.abs(f.enemy[0]-end.enemy[0])>2),'enemy did not move after damage');console.log(JSON.stringify({hitBeforeMove:test.name,viewport,damageStart:start.ms,damageEnd:end.ms}));}
  if(test.swap){const base=result.base,delta=base.enemy[0]-base.player[0];assert(Math.abs(delta)>10);const progress=live.map(f=>({ms:f.ms,p:(f.player[0]-base.player[0])/delta,e:(base.enemy[0]-f.enemy[0])/delta}));assert(progress.some(f=>f.p>.2&&f.p<.8&&f.e>.2&&f.e<.8),'no simultaneous exchange frames');for(const f of progress)assert(Math.abs(f.p-f.e)<.035,'swap actors did not share progress: '+JSON.stringify(f));assert(progress.at(-1).p>.98&&progress.at(-1).e>.98,'swap did not land both actors before render');for(const f of live){for(const [body,plan] of [['player','playerPlan'],['enemy','enemyPlan']]){assert(f[plan]&&base[plan]);for(let i=0;i<2;i++)assert(Math.abs((f[body][i]-base[body][i])-(f[plan][i]-base[plan][i]))<=1,'swap planning drift');}for(const k of ['playerSprite','enemySprite'])assert(f[k][1]+f[k][3]<=base[k][1]+base[k][3]+2,'swap sprite dipped below initial footing');}console.log(JSON.stringify({swapTest:test.name,viewport,maxProgressDrift:Math.max(...progress.map(f=>Math.abs(f.p-f.e))),midpointFrames:progress.filter(f=>f.p>.2&&f.p<.8).length}));}
  if(test.coverage){const area=[...new Set(live.flatMap(f=>f.effects.filter(e=>e.type.includes('event-technique-area')).map(e=>e.cell)))].sort((a,b)=>a-b);const damage=[...new Set(live.flatMap(f=>f.effects.filter(e=>e.type.includes('choreo-impact')).map(e=>e.cell)))].sort((a,b)=>a-b);assert.deepEqual(area,test.coverage,'incorrect technique footprint');assert.deepEqual(damage,test.damageCells,'damage label on wrong square');const active=live.filter(f=>has(f,'event-technique-area'));assert(active.at(-1).ms-active[0].ms>=250,'coverage too brief');assert(active.filter(f=>f.bubbles.length).length/active.length>=.8,'callout did not persist through effect');if(damage.length){const hits=live.filter(f=>has(f,'choreo-impact'));assert(hits.at(-1).ms-hits[0].ms>=250,'damage feedback too brief');assert(hits.filter(f=>has(f,'event-technique-area')&&f.bubbles.length).length/hits.length>=.8,'damage, footprint and dialogue not synchronized');}console.log(JSON.stringify({coverageTest:test.name,viewport,area,damage,visibleMs:active.at(-1).ms-active[0].ms}));}
  if(test.name==='dash'){assert(live.some(f=>has(f,'choreo-afterimage')),'missing lightness afterimage');assert(rise>12,'qinggong must leave the ground');assert(Math.abs(live.at(-1).moving[1]-result.base.moving[1])<3,'qinggong must land before render');}
@@ -122,7 +129,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
 
  // Recreate the turn and capture an animation frame for visual review.
  await page.reload();await page.locator('.field').waitFor();await page.evaluate(()=>document.fonts.ready);
- await page.locator('[data-action="'+action+'"]').click();await page.waitForTimeout(100);
+ await page.locator(action==='move'?'[data-action="move"][data-direction="1"], [data-action="right"], [data-action="move-right"]':'[data-action="'+action+'"]').click();await page.waitForTimeout(100);
  await page.screenshot({path:'test-results/choreo-'+test.name+'-'+viewport.width+'.png'});
  }catch(err){failures++;console.error(test.name,viewport.width,String(err));await page.screenshot({path:'test-results/choreo-failed-'+test.name+'-'+viewport.width+'.png'}).catch(()=>{});}
  finally{await page.close();}
