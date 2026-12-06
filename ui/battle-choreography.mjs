@@ -16,6 +16,8 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function choreographyPlan(before,events,after){
  const positions=new Map(before.map(a=>[a.id,a.position])),beats=[],finalActors=new Map((after??[]).map(a=>[a.id,a]));
  let active=null;
+ const facings=new Map(before.map(a=>[a.id,a.facing]));
+ function turn(id,to,list){const from=facings.get(id);if(![-1,1].includes(from)||![-1,1].includes(to)||from===to)return;list.push({type:'turn',id,from,to});facings.set(id,to);}
  function shift(id,to,kind='move',list=beats,light=false){const from=positions.get(id);if(!Number.isInteger(from)||!Number.isInteger(to)||from===to)return;list.push({type:'move',id,from,to,kind,light});positions.set(id,to);}
  function exchange(id,target,list){const a=positions.get(id),b=positions.get(target);if(!Number.isInteger(a)||!Number.isInteger(b)||a===b||id===target)return;const pair=[{type:'move',id,from:a,to:b,kind:'swap'},{type:'move',id:target,from:b,to:a,kind:'swap'}];positions.set(id,b);positions.set(target,a);list.push({type:'exchange',moves:pair});}
  function moveEvent(e,list){if(e.type==='swap')exchange(e.id,e.target,list);else shift(e.id,e.position,e.type,list,!!e.light);}
@@ -25,8 +27,10 @@ export function choreographyPlan(before,events,after){
   if(e.type==='technique_coverage'&&active){active.cells.push(...e.cells);continue;}
   if(e.type==='technique_end'&&active){
    reconcile(e.after??[],active.moves,active.mechanic==='teleport'?'teleport':'technique');
+   for(const a of e.after??[])turn(a.id,a.facing,active.moves);
    active.cells=[...new Set([...active.cells,...(e.cells??[]),...active.hits.map(h=>h.position)].filter(Number.isInteger))];beats.push(active);active=null;continue;
   }
+  if(e.type==='turn_facing'){turn(e.id,e.facing??-facings.get(e.id),active?.moves??beats);continue;}
   if(movement.has(e.type)){moveEvent(e,active?.moves??beats);continue;}
   if(['damage','block'].includes(e.type)){const hit={...e,position:positions.get(e.target),event:e};if(active)active.hits.push(hit);else beats.push({type:'impact',hit});continue;}
   if(sceneEvents.has(e.type)){const id=e.target??e.id,position=e.position??positions.get(id)??finalActors.get(id)?.position;const cue={type:'scene',event:e,id,position};if(e.type==='spawn'||e.type==='wave_spawn'){if(Number.isInteger(position))positions.set(id,position);}if(active)active.aftermath.push(cue);else beats.push(cue);continue;}
@@ -34,6 +38,7 @@ export function choreographyPlan(before,events,after){
  }
  // Direct position assignments (phase, toss, special, boss movement) need not emit individual moves.
  reconcile(after??[],beats,'direct');
+ for(const a of after??[])turn(a.id,a.facing,beats);
  return beats;
 }
 // Enemy names describe the executed action, not a new move or an additional hit.
@@ -90,6 +95,7 @@ export function playChoreography(field,before,events,after,onImpact){
  function move(b,at,light=false,swapLift=0,sharedDuration=null){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=sharedDuration??clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):swapLift;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
  if(light){poseWindow(b.id,'air',at,duration,Math.sign(b.to-b.from));const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';const echo=sprite.cloneNode(true),air=poseSource(identities.get(b.id),'air');if(air&&echo.tagName==='IMG'){echo.src=air;echo.classList.toggle('left',b.to<b.from);}el.append(echo);animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
+ function turnMotion(b,at){const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),indicator=actor?.querySelector('.facing-indicator');if(!sprite)return 0;const duration=Math.max(85,120*scale);const old=b.from<0?-1:1,next=b.to<0?-1:1;const animation=sprite.animate([{transform:'scaleX('+old+')'},{transform:'scaleX(0.08)',offset:.48},{transform:'scaleX(-0.08)',offset:.52},{transform:'scaleX('+next+')'}],{delay:at,duration,fill:'none',easing:'linear'});setTimeout(()=>{if(!actor.isConnected)return;sprite.classList.toggle('left',next<0);if(indicator){indicator.textContent=next<0?'◀':'▶';indicator.title=indicator.getAttribute('aria-label')==='Facing left'&&next<0?'Facing left':next<0?'Facing left':'Facing right';indicator.setAttribute('aria-label',indicator.title);}},Math.ceil(at+duration*.5));return duration;}
  function exchangeMotion(pair,at,initiator){const [a,b]=pair.moves;const upper=b.id===initiator?b:a,lower=upper===a?b:a;const duration=Math.max(220,Math.min(340,160+Math.abs(a.to-a.from)*50))*scale;const sprite=actors.get(upper.id)?.querySelector('.sprite');const lift=Math.max(48,(sprite?.getBoundingClientRect().height??70)*.95);move(upper,at,false,lift,duration);move(lower,at,false,0,duration);poseWindow(upper.id,'air',at,duration,Math.sign(upper.to-upper.from));return duration;}
  function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,420,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,420);el.dataset.cell=String(h.position);el.dataset.targetId=h.target;const target=actors.get(h.target)?.querySelector('.sprite');if(h.type==='damage'&&h.amount>0){const ring=mark('choreo-event event-damage-ring'+(h.target==='player'?' event-damage-hurt':''),x,ground-26,at,420);ring.el.dataset.cell=String(h.position);animate(ring.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.25)'},{opacity:1,transform:'translate(-50%,-50%) scale(.75)',offset:.18},{opacity:.7,transform:'translate(-50%,-50%) scale(1.1)',offset:.55},{opacity:0,transform:'translate(-50%,-50%) scale(1.65)'}],at,420);}target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});if(h.type==='block'){const shield=mark('choreo-event event-shield-break',x,ground-26,at,160*scale);animate(shield.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'}],at,Math.max(100,180*scale));}onImpact?.(h.event,at);}
  function scene(cue,at){
@@ -193,6 +199,7 @@ export function playChoreography(field,before,events,after,onImpact){
  let latestImpact=0;
  for(let i=0;i<beats.length;i++){
   let beat=beats[i];
+  if(beat.type==='turn'){clock+=turnMotion(beat,clock);continue;}
   if(beat.type==='exchange'){clock+=exchangeMotion(beat,clock,beat.moves[0].id);continue;}
   if(beat.type==='move'){
    const swift=beat.light||beat.kind==='move'&&(identities.get(beat.id)==='shadow'||['strider','shinobi','shadow_charger'].includes(actorData.get(beat.id)?.kind));
@@ -206,8 +213,8 @@ export function playChoreography(field,before,events,after,onImpact){
   const travel=['chain','projectile','qi','spear'].includes(attackVisual(beat));
   const contact=clock+(travel?160:80)*scale;
   let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
-  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];if(m.type==='exchange'){t+=exchangeMotion(m,t,beat.id);continue;}const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};const other=beat.moves[j+1];if(other&&m.from===other.to&&m.to===other.from&&m.id!==other.id&&(m.kind==='swap'||other.kind==='swap')){t+=Math.max(move(m,t,false,42),move(other,t,false,0));j++;}else t+=move(m,t,leap);}
-  const hitStart=beat.mechanic==='charge'||beat.moves.some(m=>m.type==='exchange')?Math.max(t,contact):contact,lastHit=hitStart+Math.max(0,beat.hits.length-1)*35*scale;
+  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];if(m.type==='turn'){t+=turnMotion(m,t);continue;}if(m.type==='exchange'){t+=exchangeMotion(m,t,beat.id);continue;}const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};const other=beat.moves[j+1];if(other&&m.from===other.to&&m.to===other.from&&m.id!==other.id&&(m.kind==='swap'||other.kind==='swap')){t+=Math.max(move(m,t,false,42),move(other,t,false,0));j++;}else t+=move(m,t,leap);}
+  const hitStart=beat.mechanic==='charge'||beat.moves.some(m=>m.type==='exchange'||m.type==='turn')?Math.max(t,contact):contact,lastHit=hitStart+Math.max(0,beat.hits.length-1)*35*scale;
   effect(beat,clock,Math.max(0,t-contact),hitStart,lastHit);
   latestImpact=Math.max(latestImpact,lastHit);
   if(hasNativeAttack(identities.get(beat.id),beat.tile)&&!light){const start=beat.mechanic==='charge'?t:contact;poseWindow(beat.id,'attack',Math.max(clock,start-35*scale),Math.max(180,220*scale),beat.facing);}
