@@ -22,7 +22,10 @@ const cases=[
  {name:'flying-sword',hero:'chain_master',tiles:['meteor_hammer'],target:3,fx:'flying-sword',pose:'attack'},
  {name:'sword-qi',tiles:['lightning'],target:4,fx:'qi'},
  {name:'dragon-power',hero:'jujitsuka',tiles:['dragon_punch'],target:1,fx:'qi',moving:'enemy',pose:'attack'},
- {name:'spear-pose',hero:'ronin',tiles:['spear'],target:2,fx:'spear-thrust',pose:'attack'},
+ {name:'spear-pose',hero:'ronin',tiles:['spear'],target:2,fx:'spear-thrust',pose:'attack',coverage:[1,2],damageCells:[2]},
+ {name:'spear-empty',hero:'ronin',tiles:['spear'],target:4,fx:'spear-thrust',pose:'attack',coverage:[1,2],damageCells:[]},
+ {name:'swirl-mixed',hero:'shadow',tiles:['swirl'],start:2,target:1,fx:'twin-edge',pose:'attack',coverage:[1,3],damageCells:[1]},
+ {name:'swirl-empty',hero:'shadow',tiles:['swirl'],start:2,target:4,fx:'twin-edge',pose:'attack',coverage:[1,3],damageCells:[]},
  {name:'twin-blade-pose',hero:'shadow',tiles:['swirl'],target:1,fx:'twin-edge',pose:'attack'}
 ];
 await mkdir('test-results',{recursive:true});
@@ -37,7 +40,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  const session=beginRun(profile,{hero,day:1,seed:42,config});
  const b=session.run.battle,p=b.actors[0],e=b.actors.find(a=>a.side==='enemy');
  assert(b.cells>=5&&e);
- b.actors=[p,e];p.position=0;p.facing=1;e.position=test.target;e.hp=20;e.initialHp=20;e.intent={type:'wait'};e.heavy=false;e.airborne=false;e.offstage=false;b.turn=1;
+ b.actors=[p,e];p.position=test.start??0;p.facing=1;e.position=test.target;e.hp=20;e.initialHp=20;e.intent={type:'wait'};e.heavy=false;e.airborne=false;e.offstage=false;b.turn=1;
  b.tiles=test.tiles.map((k,i)=>instantiateTile(k,'test-'+i));b.queue=b.tiles.map(t=>t.id);
  const predicted=profileStep(session,{type:'combat',action:{type:'execute'}},{elapsedSeconds:1});
  const beats=choreographyPlan(b.actors,predicted.run.lastCombatEvents,predicted.run.battle.actors);
@@ -60,7 +63,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  while(performance.now()-start<2200){
   const layer=field.querySelector('.choreo-layer');
   const visible=el=>Number(getComputedStyle(el).opacity)>.15;
-  frames.push({ms:Math.round(performance.now()-start),connected:field.isConnected,layer:!!layer,inert:game.inert,moving:rect(actor(movingId)),planning:rect(planning(movingId)),field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),bubbles:[...field.querySelectorAll('.choreo-callout')].filter(visible).map(el=>({text:el.textContent,rect:rect(el),writing:getComputedStyle(el).writingMode,actorId:el.dataset.actorId,facing:el.dataset.facing})),poses:[...field.querySelectorAll('[data-actor="player"] .choreo-pose')].filter(visible).map(el=>({name:el.dataset.pose,loaded:el.complete&&el.naturalWidth>0,size:[el.offsetWidth,el.offsetHeight]})),effects:[...field.querySelectorAll('.choreo-layer>span:not(.choreo-callout)')].filter(visible).map(el=>({type:el.className,rect:rect(el)}))});
+  frames.push({ms:Math.round(performance.now()-start),connected:field.isConnected,layer:!!layer,inert:game.inert,moving:rect(actor(movingId)),planning:rect(planning(movingId)),field:rect(field),commands:rect(game.querySelector('.commands')),dock:rect(game.querySelector('.dock')),bubbles:[...field.querySelectorAll('.choreo-callout')].filter(visible).map(el=>({text:el.textContent,rect:rect(el),writing:getComputedStyle(el).writingMode,actorId:el.dataset.actorId,facing:el.dataset.facing})),poses:[...field.querySelectorAll('[data-actor="player"] .choreo-pose')].filter(visible).map(el=>({name:el.dataset.pose,loaded:el.complete&&el.naturalWidth>0,size:[el.offsetWidth,el.offsetHeight]})),effects:[...field.querySelectorAll('.choreo-layer>span:not(.choreo-callout)')].filter(visible).map(el=>({type:el.className,rect:rect(el),cell:el.dataset.cell===undefined?null:Number(el.dataset.cell),targetId:el.dataset.targetId??null,text:el.textContent}))});
   if(!field.isConnected&&!game.inert)break;
   await new Promise(requestAnimationFrame);
  }
@@ -92,6 +95,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  assert(live.every(f=>f.inert),'input unlocked during choreography');
  assert(result.frames.at(-1).ms<1800,'animation exceeded responsiveness budget');
  const has=(f,k)=>f.effects.some(e=>e.type.split(' ').includes(k));
+ if(test.coverage){const area=[...new Set(live.flatMap(f=>f.effects.filter(e=>e.type.includes('event-technique-area')).map(e=>e.cell)))].sort((a,b)=>a-b);const damage=[...new Set(live.flatMap(f=>f.effects.filter(e=>e.type.includes('choreo-impact')).map(e=>e.cell)))].sort((a,b)=>a-b);assert.deepEqual(area,test.coverage,'incorrect technique footprint');assert.deepEqual(damage,test.damageCells,'damage label on wrong square');const active=live.filter(f=>has(f,'event-technique-area'));assert(active.at(-1).ms-active[0].ms>=250,'coverage too brief');assert(active.filter(f=>f.bubbles.length).length/active.length>=.8,'callout did not persist through effect');if(damage.length){const hits=live.filter(f=>has(f,'choreo-impact'));assert(hits.at(-1).ms-hits[0].ms>=250,'damage feedback too brief');assert(hits.filter(f=>has(f,'event-technique-area')&&f.bubbles.length).length/hits.length>=.8,'damage, footprint and dialogue not synchronized');}console.log(JSON.stringify({coverageTest:test.name,viewport,area,damage,visibleMs:active.at(-1).ms-active[0].ms}));}
  if(test.name==='dash'){assert(live.some(f=>has(f,'choreo-afterimage')),'missing lightness afterimage');assert(rise>12,'qinggong must leave the ground');assert(Math.abs(live.at(-1).moving[1]-result.base.moving[1])<3,'qinggong must land before render');}
  if(['sword-qi','dragon-power'].includes(test.name)){const prep=live.find(f=>has(f,'choreo-powerup'));const release=live.find(f=>has(f,'choreo-qi'));assert(prep&&release&&prep.ms<release.ms,'major technique needs visible preparation before release');}
  if(['pull','qi','dragon-power'].includes(test.name))assert(rise<3,'forced displacement must remain grounded');
