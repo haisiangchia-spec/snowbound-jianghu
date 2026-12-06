@@ -1,3 +1,4 @@
+import {createSoundscape} from './soundscape.mjs';
 import {playChoreography} from './battle-choreography.mjs';
 import {poseReady,poseSource} from './pose-art.mjs';
 import {prologue,heroIntroduction,chapterStatus,decisionNote} from "./story-presentation.mjs";
@@ -42,13 +43,13 @@ options($('hero'),Object.keys(heroes).map(k=>[k,displayName('hero',k)]));options
 let b,history=[],inspect=null, session=null, profile=newProfile(), started=0, story=newStory(), freshVictory=false, pendingStart=null;
 let saveBlocked=false;
 /* Hit feedback is driven by resolved events, not inferred attacks. */
-let fxAudio,fxMute=false;
+let fxAudio,fxMixer,fxMute=false;
 try{fxMute=localStorage.getItem('snowbound-fx-mute')==='1'}catch{}
 const fxButton=document.createElement('button');fxButton.type='button';
 function fxLabel(){fxButton.textContent='Sound: '+(fxMute?'Off':'On');fxButton.setAttribute('aria-pressed',String(!fxMute))}
 fxLabel();document.querySelector('header').append(fxButton);
-function fxArm(){if(fxMute)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;fxAudio??=new C();if(fxAudio.state==='suspended')fxAudio.resume().catch(()=>{})}catch{}}
-fxButton.onclick=()=>{fxMute=!fxMute;try{localStorage.setItem('snowbound-fx-mute',fxMute?'1':'0')}catch{}fxLabel();fxArm()};
+function fxArm(){if(fxMute)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;fxAudio??=new C();fxMixer??=createSoundscape(fxAudio);fxMixer.setMuted(fxMute);if(fxAudio.state==='suspended')fxAudio.resume().catch(()=>{})}catch{}}
+fxButton.onclick=()=>{fxMute=!fxMute;try{localStorage.setItem('snowbound-fx-mute',fxMute?'1':'0')}catch{}fxLabel();fxMixer?.setMuted(fxMute);fxArm()};
 document.addEventListener('pointerdown',fxArm,{passive:true});document.addEventListener('keydown',fxArm);
 const fxStyle=document.createElement('style');fxStyle.textContent=`
 .coin-balance{font-weight:750;white-space:nowrap}.reroll-status{font-size:12px;color:#555;margin:8px 0 0}.home-secondary-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}.home-secondary-actions [data-new-game]{margin-left:auto}.story-front{border:1px solid #333;padding:20px;margin:16px 0 24px;border-radius:5px}.story-primary{background:#111;color:#fff;border:1px solid #111;padding:12px 24px;font-weight:700;font-size:15px;min-height:44px}.secondary-menu{border-top:1px solid #ddd;padding:12px 0}.secondary-menu>summary{cursor:pointer;color:#555}.secondary-link{margin-top:12px;font-size:12px;color:#555}.story-scene{max-width:none;margin:0;padding:20px 20px 24px;line-height:1.55;text-align:left}.story-scene>p,.story-scene>section,.story-scene>h2,.story-scene>h3,.story-scene>.scene-actions{max-width:none;margin-left:0;margin-right:0}.story-scene .story-handover,.story-scene .scene-recap{border-left:0;padding-left:0;max-width:none}.story-scene section p{margin-left:0;text-indent:0;max-width:none}.story-scene [data-depart]+[data-camp]{margin-left:8px}@media(max-width:600px){.story-scene{padding:12px}}.story-scene h2{font-size:24px}.story-scene section{margin:18px 0}.scene-recap{border-left:2px solid #aaa;padding-left:12px;color:#555}.scene-actions{margin-top:24px}.training-tools{display:none}body[data-screen="home"] .training-tools[open]{display:block}body[data-screen]:not([data-screen="battle"]) #log{display:none}body[data-screen]:not([data-screen="battle"]) #log:empty{display:none}body[data-screen="story"] #detail:empty,body[data-screen="home"] #detail{display:none}body[data-screen="battle"] footer,body[data-screen="story"] footer{display:none}
@@ -73,9 +74,8 @@ body[data-screen="battle"] #game{position:relative;overflow-anchor:none}#game{po
 @keyframes fx-slash{0%{opacity:0;transform:scale(.45) rotate(-30deg)}22%{opacity:1;transform:scale(1.15) rotate(-20deg)}100%{opacity:0;transform:scale(1.3) rotate(10deg)}}
 @media(max-width:600px){.fx-number{bottom:85px}.fx-slash{bottom:57px;height:26px}}@media(prefers-reduced-motion:reduce){.fx-number{animation-name:fx-static}.fx-slash{display:none}}@keyframes fx-static{0%,100%{opacity:0}10%,90%{opacity:1;transform:translateX(-50%)}}
 `;document.head.append(fxStyle);
-function fxSound(e,delay){if(fxMute||fxAudio?.state!=='running')return;try{const c=fxAudio,t=c.currentTime+delay/1000,block=e.type==='block',hurt=e.target==='player',d=hurt?.18:.12;
-const o=c.createOscillator(),g=c.createGain();o.type=block?'triangle':'sine';o.frequency.setValueAtTime(block?1050:hurt?155:340,t);o.frequency.exponentialRampToValueAtTime(block?560:hurt?55:100,t+d);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(hurt?.15:.085,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.01);
-const n=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),data=n.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,3);const noise=c.createBufferSource(),f=c.createBiquadFilter(),ng=c.createGain();noise.buffer=n;f.type='bandpass';f.frequency.value=block?2800:hurt?550:1750;ng.gain.value=.13;noise.connect(f);f.connect(ng);ng.connect(c.destination);noise.start(t)}catch{}}
+function fxCue(name,delay=0){if(!fxMute)try{fxMixer?.play(name,delay)}catch{}}
+function fxSound(e,delay){if(e.type==='block')fxCue('block',delay);else if(e.amount>0)fxCue(e.target==='player'?'hurt':e.amount>=3?'heavyHit':'hit',delay);}
 function fxSnapshot(){const field=document.querySelector('#game .field');if(!field)return null;return {field,actors:b.actors.map(a=>({...a})),contextOpen:document.querySelector('#game .story-context')?.open}}
 /* Feedback is metadata and effects only. Never recreate, move or animate actors here. */
 function fxShow(snap,events,after){if(!snap)return;const context=document.querySelector('#game .story-context');if(context&&snap.contextOpen!==undefined)context.open=snap.contextOpen;const hits=events.filter(e=>(e.type==='damage'&&e.amount>0)||e.type==='block');if(!hits.length)return;
@@ -92,13 +92,13 @@ let fxBusy=false;
 function animateResolved(snap,events,after,finish){
  const game=$('game'),field=game.querySelector('.field');
  let result=0;
- try{result=snap?playChoreography(field,snap.actors,events,after.actors,fxSound):0;}catch(e){console.warn('Combat choreography',e);}
+ try{result=snap?playChoreography(field,snap.actors,events,after.actors,fxSound,fxCue):0;}catch(e){console.warn('Combat choreography',e);}
  if(!result){finish(events);return;}
  fxBusy=true;game.inert=true;
  const remaining=events.filter(e=>!result.handled.has(e));
  setTimeout(()=>{fxBusy=false;game.inert=false;if(b===after)finish(remaining);},result.duration);
 }
-function action(input){if(fxBusy||briefingPending())return;if(session){advance({type:"combat",action:input});return;}try{const snap=fxSnapshot();b=stepEncounter(b,input);const events=b.events;history.push(...events.filter(e=>!e.type.startsWith('technique_')).map(eventText));$('message').textContent='';const after=b;animateResolved(snap,events,after,remaining=>{render();try{fxShow(snap,remaining,b)}catch(e){console.warn('Hit feedback',e)}});}catch(e){$('message').textContent=e.message;}}
+function action(input){if(fxBusy||briefingPending())return;fxArm();const cue=({queue:'queue',remove:'remove',reorder:'queue',execute:'execute'})[input.type];if(cue)fxCue(cue);if(session){advance({type:"combat",action:input});return;}try{const snap=fxSnapshot();b=stepEncounter(b,input);const events=b.events;history.push(...events.filter(e=>!e.type.startsWith('technique_')).map(eventText));$('message').textContent='';const after=b;animateResolved(snap,events,after,remaining=>{render();try{fxShow(snap,remaining,b)}catch(e){console.warn('Hit feedback',e)}});}catch(e){$('message').textContent=e.message;}}
 
 /* Describe actual intent payloads, including copied techniques and boss sequences. */
 
