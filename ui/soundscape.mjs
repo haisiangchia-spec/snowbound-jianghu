@@ -33,7 +33,18 @@ export const palette=Object.freeze({
  invalid:[t('triangle',155,100,.09,.06)],
  coin:[t('sine',1480,1300,.10,.07),t('sine',1975,1800,.12,.05,.055)],
  upgrade:[t('triangle',440,440,.12,.07),t('triangle',660,660,.14,.07,.08),t('sine',880,880,.18,.06,.16)],
- reroll:[n(1100,.06,.08),n(1800,.06,.07,.07),n(800,.065,.08,.14)]
+ reroll:[n(1100,.06,.08),n(1800,.06,.07,.07),n(800,.065,.08,.14)],
+ poison:[n(540,.17,.12,0,230),t('sine',190,120,.17,.05)],
+ freeze:[n(4800,.09,.10),t('sine',2400,1600,.19,.06)],
+ curse:[t('triangle',220,155,.20,.07),t('sine',233,150,.22,.06)],
+ shield:[t('sine',880,1320,.18,.08),t('triangle',1320,1760,.14,.05)],
+ revive:[t('sine',330,440,.21,.08),t('sine',660,880,.24,.07,.07)],
+ heal:[t('sine',660,880,.14,.06),t('sine',990,1320,.15,.05,.06)],
+ boss:[t('sine',82,55,.38,.16),t('triangle',165,82,.35,.08),n(420,.3,.10)],
+ hazard:[n(700,.20,.15,0,140),t('sine',125,65,.22,.10)],
+ wave:[t('triangle',330,330,.16,.07),t('sine',495,495,.22,.08,.12)],
+ victory:[t('triangle',330,330,.18,.07),t('triangle',440,440,.19,.07,.12),t('sine',660,660,.3,.09,.24)],
+ defeat:[t('triangle',330,260,.22,.07),t('sine',220,165,.32,.07,.16)]
 });
 export function techniqueCue(b,visual){
  if(['dash','teleport','phase','smoke','swap_toss','turn_only'].includes(b.mechanic)||String(b.tile).startsWith('innate:'))return null;
@@ -51,17 +62,17 @@ export function createSoundscape(context){
  combat.connect(master);interfaceBus.connect(master);master.connect(limiter);limiter.connect(context.destination);
  const buffer=context.createBuffer(1,Math.ceil(context.sampleRate*.45),context.sampleRate),data=buffer.getChannelData(0);
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
- let active=0;
+ let active=0,muted=false;const sources=new Set();
  function play(name,delay=0){
-  if(context.state!=='running'||!palette[name]||active>48)return;
+  if(muted||context.state!=='running'||!palette[name]||active+palette[name].length>48)return;
   const start=context.currentTime+Math.max(0,delay)/1000+.008,variation=.95+Math.random()*.10,bus=ui.has(name)?interfaceBus:combat;
   for(const [wave,f,end,d,level,offset] of palette[name]){
    const at=start+offset,g=context.createGain();g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+d);
    let src,filter;
    if(wave==='noise'){src=context.createBufferSource();src.buffer=buffer;filter=context.createBiquadFilter();filter.type='bandpass';filter.Q.value=.8;filter.frequency.setValueAtTime(f*variation,at);filter.frequency.exponentialRampToValueAtTime(end*variation,at+d);src.connect(filter);filter.connect(g);}
    else{src=context.createOscillator();src.type=wave;src.frequency.setValueAtTime(f*variation,at);src.frequency.exponentialRampToValueAtTime(end*variation,at+d);src.connect(g);}
-   g.connect(bus);active++;src.onended=()=>{active--;src.disconnect();filter?.disconnect();g.disconnect();};src.start(at);src.stop(at+d+.005);
+   g.connect(bus);active++;sources.add(src);src.onended=()=>{sources.delete(src);active--;src.disconnect();filter?.disconnect();g.disconnect();};src.start(at);src.stop(at+d+.005);
   }
  }
- return {play,setMuted(muted){master.gain.setTargetAtTime(muted?0:.75,context.currentTime,.012);}};
+ return {play,setMuted(value){if(muted===value)return;muted=value;master.gain.setTargetAtTime(muted?0:.75,context.currentTime,.012);if(muted)for(const source of sources)try{source.stop(context.currentTime+.02)}catch{}},setLevels({master:volume=.75,combat:fx=.85,interface:uiVolume=.45}={}){const clamp=x=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):1;master.gain.setTargetAtTime(muted?0:clamp(volume),context.currentTime,.02);combat.gain.setTargetAtTime(clamp(fx),context.currentTime,.02);interfaceBus.gain.setTargetAtTime(clamp(uiVolume),context.currentTime,.02);}};
 }
