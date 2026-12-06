@@ -124,3 +124,18 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 .touch-inspect-text{white-space:pre-line;overflow-wrap:anywhere}
 #touch-inspect button{display:block;margin:10px 0 0 auto;min-height:40px}
 @media(any-pointer:coarse){#game :is([data-technique-preview],[data-item],[data-loot],[data-info],[data-queue]){-webkit-touch-callout:none;user-select:none;touch-action:pan-y}}
+
+/* Upgrade previews: colour and signed changes communicate both benefits and costs. */
+.campaign-card:has(.upgrade-preview){align-items:stretch;text-align:left;min-width:0;max-width:100%;width:min(100%,280px);box-sizing:border-box;padding:10px;gap:5px}
+.campaign-card:has(.upgrade-preview)>.icon{align-self:center}
+.upgrade-preview{display:flex;flex-direction:column;gap:5px;min-width:0;width:100%;font-size:13px;line-height:1.35}
+.upgrade-preview>strong{text-align:center;overflow-wrap:anywhere;margin-bottom:3px}
+.upgrade-stat{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-top:1px solid #ddd;padding-top:4px}
+.upgrade-value{font-variant-numeric:tabular-nums;font-weight:600}
+.upgrade-value.benefit{color:#24653b}
+.upgrade-value.cost{color:#a12828}
+.upgrade-value.neutral{color:inherit;font-weight:400}
+.upgrade-warning{color:#a12828;font-weight:600;font-size:12px;line-height:1.3}
+.upgrade-legend{font-size:12px}
+.campaign-card:disabled .upgrade-preview{opacity:.8}
+@media(max-width:600px){.upgrade-preview{font-size:12px}.campaign-card:has(.upgrade-preview){padding:8px}.upgrade-stat{gap:4px}}
