@@ -1,3 +1,4 @@
+import {encounterFaction} from './narrative-enemies.mjs';
 import {speakerRegister} from './story-audit.mjs';
 import {localVoices,regionalBoss} from './story-regional.mjs';
 // Stylised English translation registers, not phonetic imitations or claims of authentic dialect.
@@ -220,7 +221,7 @@ export function encounterDialogue(run){
  if(run.boss==='shogun')return {opponent:finales[i][run.day-1][0],hero:finales[i][run.day-1][1],register:finalRegisters[i][run.day-1]};
  if(run.boss==='corrupted_soul'&&run.day===7)return {opponent:guardians[i][0],hero:guardians[i][1],register:guardianRegisters[i]};
  if(b<0)return null;
- const register=speakerRegister(run.hero,run.region,localVoices[j]?.[0]??'military',run.day);
+ const register=encounterFaction(run)?.register??speakerRegister(run.hero,run.region,localVoices[j]?.[0]??'military',run.day);
  const isFrontier=register==='frontier';
  return {opponent:(isFrontier?frontier[j]:null)??localMotives[register]?.[(b+run.day)%2]??regionalBoss[register]?.[b%2]??intermediate[b],hero:replies[i][run.day-1],register};
 }
