@@ -13,12 +13,25 @@ for(const district of routeDistricts.flat())for(const region of locationKeys){
  assert(battleBackdrop(region,place).includes('district-ink'));
 }
 for(const h of Object.keys(heroColours)){assert.deepEqual(accentPixel(h,20,.5),[20,20,20]);assert.deepEqual(accentPixel(h,135,.1),[135,135,135]);assert(new Set(accentPixel(h,135,.6)).size>1);}
+import {profiles} from '../ui/journal.mjs';
+import {readdir,readFile} from 'node:fs/promises';
+const textOnly=new Set(['li','zhao-kai','jingcheng','bai-yu','lin-yue','a-shan']);
+const portraitIds=profiles.filter(p=>!textOnly.has(p.id)).map(p=>p.id);
+assert.equal(portraitIds.length,25);
+assert.deepEqual((await readdir('ui/assets/portraits')).filter(f=>f.endsWith('.webp')).sort(),portraitIds.map(id=>id+'.webp').sort());
+for(const id of portraitIds){
+ const b=await readFile('ui/assets/portraits/'+id+'.webp');
+ assert.equal(b.toString('ascii',0,4),'RIFF',id);
+ assert.equal(b.toString('ascii',8,12),'WEBP',id);
+}
 const browser=await chromium.launch({headless:true});
 await mkdir('test-results',{recursive:true});
 try{
 for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:844,height:390}]){
  const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
- await page.goto('http://127.0.0.1:8765/');await page.locator('[data-journal]').first().waitFor();
+ await page.goto('http://127.0.0.1:8765/');
+ const decoded=await page.evaluate(async ids=>Promise.all(ids.map(async id=>{const img=new Image();img.src='./ui/assets/portraits/'+id+'.webp';await img.decode();return {id,w:img.naturalWidth,h:img.naturalHeight};})),portraitIds);
+ assert(decoded.every(p=>p.w>0&&p.h>0),'All 25 portraits must decode');await page.locator('[data-journal]').first().waitFor();
  const check=async()=>{
   const before=await page.evaluate(()=>({save:JSON.stringify(localStorage),game:document.querySelector('#game').innerHTML}));
   await page.locator('[data-journal]').first().click();const dialog=page.locator('#jianghu-journal');await dialog.waitFor();
@@ -27,6 +40,18 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:844
    assert.equal(await dialog.locator('.journal-body').count(),1);
    assert(await dialog.locator('.journal-body').evaluate(el=>el.clientWidth>=el.scrollWidth-2),'horizontal journal overflow');
    if(tab==='Characters'){
+    for(const id of await dialog.locator('[data-journal-character]').evaluateAll(els=>els.map(el=>el.dataset.journalCharacter))){
+     await dialog.locator('[data-journal-character="'+id+'"]').click();
+     if(textOnly.has(id)){
+      assert.equal(await dialog.locator('.journal-portrait').count(),0);
+      assert(await dialog.locator('.journal-portrait-placeholder').isVisible());
+     }else{
+      await dialog.locator('.journal-portrait').waitFor({state:'visible'});
+      assert(await dialog.locator('.journal-portrait').evaluate(el=>el.complete&&el.naturalWidth>0));
+      assert(!(await dialog.locator('.journal-portrait-placeholder').isVisible()));
+     }
+     assert(await dialog.locator('.journal-body').evaluate(el=>el.clientWidth>=el.scrollWidth-2),'profile overflow '+id);
+    }
     await dialog.locator('[data-journal-character="shadow"]').click();
     assert((await dialog.locator('.journal-profile').innerText()).includes('Nangong Pushe'));
     assert(!(await dialog.locator('.journal-profile').innerText()).includes('Uncovered the source'));
