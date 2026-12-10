@@ -1,3 +1,4 @@
+import {encounterFaction,trialDuel} from './narrative-enemies.mjs';
 import {speakerRegister,registerLines} from './story-audit.mjs';
 import {localVoices} from './story-regional.mjs';
 import {encounterDialogue} from './story-voices.mjs';
@@ -101,7 +102,9 @@ const inner=[
 ];
 // Presentation-only encounter stakes. No changes to HP, rewards, AI, or engine death events.
 export function encounterStakes(run){
- if(!run?.boss)return {mode:'hostile',outcome:'overcome'};
+ if(!run)return {mode:'hostile',outcome:'overcome'};
+ if(trialDuel(run)&&run.boss!=='corrupted_soul')return {mode:'duel',outcome:'challenged_alive'};
+ if(!run.boss)return {mode:'hostile',outcome:'overcome'};
  if(run.boss==='corrupted_soul')return {mode:'hostile',outcome:'dispersed'};
  if(run.boss==='shogun'){
   const k=run.hero+':'+run.day;
@@ -133,8 +136,8 @@ export function encounterContext(run){
  const i=order.indexOf(run.hero),j=regionIds.indexOf(run.region),t=storyTrial(run.hero,run.day);if(i<0||j<0||!t)return null;
  const boss=run.boss?storyBoss(run.hero,run.day,run.boss,run.region,run.level):null;
  const speech=boss?encounterDialogue(run):null;
- const purpose=scenePurpose(run),register=speakerRegister(run.hero,run.region,localVoices[j][0],run.day);
- return {id:`${run.hero}:${run.day}:${run.region}:${run.level}`,place:storyRegion(run.hero,run.region,run.day),objective:t[1],...purpose,arrival:purpose.newRegion?observations[i][j]:null,opponent:boss,dialogue:speech?`“${speech.opponent}”`:null,reply:speech?`“${speech.hero}”`:null,register:speech?.register??null,localSpeech:purpose.newRegion?(register===localVoices[j][0]?localVoices[j][1]:registerLines[register]):null,localRegister:register};
+ const purpose=scenePurpose(run),faction=encounterFaction(run),register=speakerRegister(run.hero,run.region,localVoices[j][0],run.day);
+ return {id:`${run.hero}:${run.day}:${run.region}:${run.level}`,place:storyRegion(run.hero,run.region,run.day),objective:t[1],...purpose,arrival:purpose.newRegion?(j>=11?`${storyRegion(run.hero,run.region,run.day)}. ${faction?.reason??observations[i][j]}`:observations[i][j]+' '+(faction?.reason??'')):null,faction:faction?.name??null,opponent:boss,dialogue:speech?`“${speech.opponent}”`:null,reply:speech?`“${speech.hero}”`:null,register:speech?.register??null,localSpeech:purpose.newRegion?(register===localVoices[j][0]?localVoices[j][1]:registerLines[register]):null,localRegister:register};
 }
 export function routeDiscoveries(run){return [...new Set((run.history??[]).map(x=>x.region))].map(region=>{const c=encounterContext({...run,region,boss:null,level:1,history:[]});return c&&{region,place:c.place,text:c.arrival};}).filter(Boolean);}
 export function encounterOutcomes(run){return (run.history??[]).filter(x=>x.boss).map(x=>{const c=encounterContext({...run,...x});return {id:c.id,opponent:c.opponent,outcome:encounterStakes({...run,...x}).outcome};});}
