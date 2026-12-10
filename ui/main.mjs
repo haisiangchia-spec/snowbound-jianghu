@@ -18,7 +18,7 @@ import {order,chapters} from "./story-data.mjs";
 import {newlyAvailable,correspondence,clearedTrials,trialRequirements,newStory,storyDay,storyTrial,commitVictory,chooseStory,finaleReady,ending,briefing,storyBoss,storyRegion} from "./story.mjs";
 import {landscapeSvg} from "./location-art.mjs";
 import {cultivationPaths} from "./cultivation-art.mjs";
-import {spriteSource,facingClass,techniquePaths} from "./wuxia-art.mjs";
+import {idleColoursReady,spriteSource,facingClass,techniquePaths} from "./wuxia-art.mjs";
 import {reskin,displayName,techniqueName,actorName as baseActorName} from "./reskin.mjs";
 import {createBattle} from '../engine/combat.mjs';
 import {startWaveEncounter,stepEncounter} from '../engine/encounters.mjs';
@@ -34,7 +34,7 @@ import {chooseReward,upgradeTile,upgrades,rerollInfo} from "../engine/rewards.mj
 import {unlockCosts} from "../engine/unlock-data.mjs";
 import {config} from "./campaign-config.mjs";
 // Artwork is predecoded before first render; unsupported browsers keep the original art.
-await poseReady;
+await Promise.all([poseReady,idleColoursReady]);
 const $=id=>document.getElementById(id), name=k=>String(k??'').replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const activeTechniqueName=(id)=>techniqueName(id,b?.actors?.[0]?.hero??session?.run?.hero);
