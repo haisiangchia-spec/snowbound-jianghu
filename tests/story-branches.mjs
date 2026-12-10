@@ -17,8 +17,8 @@ for(let n=0;n<243;n++){
    assert(!b.replay);
    if(day===1&&i>0)assert(b.incoming);
    if(i===1&&day===1)assert(b.incoming.includes(chapters[0].effects[choices[0]]));
-   if(i===3&&day===4)assert(b.text.includes(['Bai Yu meets you','written testimony','recovered research notes'][choices[1]]));
-   if(i===4&&day===3)assert(b.text.includes(['copied diagrams','original manuscript','restored manuscript'][choices[2]]));
+   if(i===3&&day===4)assert(b.text.includes('Bai Yu’s testimony'));
+   if(i===4&&day===3)assert(b.text.includes(['copied diagrams','guarded original','corrected diagrams'][choices[2]]));
    briefings++;
    const run={hero,day,phase:'victory',history:[]};
    assert.equal(commitVictory(s,{...run,phase:'defeat'}),s);
@@ -32,16 +32,20 @@ for(let n=0;n<243;n++){
  }
  assert(finaleReady(s));
  const c=npcContinuity(s), e=ending(s);
- assert.equal(c.baiYu.status,['independent','protected','whereabouts_unknown'][choices[1]]);
+ assert.equal(c.baiYu.status,'freed_alive');
+ assert.equal(c.ningEmei.relationship,['courtship','uncommitted','independent'][choices[1]]);
  assert.equal(c.scripture.status,['destroyed','preserved','restored'][choices[2]]);
  assert(c.scripture.diagramCopied);
  assert.equal(c.anchor.status,'destroyed');
- assert.equal(c.hanDiaosi.status,'dead_before_prologue');
+ assert.equal(c.hanDiaosi.status,'revenant_destroyed');
+ assert.equal(c.shuXiu.status,'defeated_alive');
+ assert.equal(c.qingfeng.xuKnowsCorruption,true);
+ assert.equal(c.xuansu.status,'imprint_dispersed_host_freed');
  assert.equal(e.length,finale.length+5);
  assert(e.every(x=>x.length===2&&x.every(v=>typeof v==='string'&&v.trim())));
- if(choices[1]===2)assert(e[finale.length+1][1].includes('whether her friend survived'));
- if(choices[2]===0)assert(e[finale.length+2][1].includes('scripture is gone'));
- if(choices[3]===2)assert(e[finale.length+3][1].includes('road of his own choosing'));
+ if(choices[1]===2)assert(e[finale.length+1][1].includes('own road'));
+ if(choices[2]===0)assert(e[finale.length+2][1].includes('records are destroyed'));
+ if(choices[3]===2)assert(e[finale.length+3][1].includes('own road'));
  endings.add(JSON.stringify(e));
  branches++;
 }
@@ -71,3 +75,12 @@ for(const hero of order)for(let day=1;day<=7;day++)for(const region of regionIds
  pacingChecks++;
 }
 console.log(JSON.stringify({pacingChecks,status:'pass'}));
+
+for(let completed=0;completed<=35;completed++){
+ const c=npcContinuity({...newStory(),completed});
+ assert.equal(c.qingfeng.xuKnowsCorruption,completed>=21);
+ assert.equal(c.shuXiu.status==='betrayal_exposed'||c.shuXiu.status==='defeated_alive',completed>=13);
+ assert.equal(c.xuZhihu.status==='dead_to_mortal_world',completed>=26);
+ assert.equal(c.hongXixiang.status==='current_existence_sacrificed',completed>=26);
+ assert.equal(c.xuansu.status==='imprint_dispersed_host_freed',completed>=28);
+}
