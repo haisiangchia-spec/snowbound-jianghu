@@ -108,7 +108,7 @@ export const chapters=[
       ],
       [
         "The Sorceress’s Bargain",
-        "Bai Yu uncovers Shu Xiu’s signed exchanges: deathsworn recruitment records for forbidden Southern Border cultivation. Intercept the departing research documents.",
+        "Bai Yu identifies a courier carrying signed exchanges of recruitment records for forbidden Southern Border cultivation. Intercept the departing documents and establish who authorised them.",
         "The documents establish Shu Xiu’s betrayal. She sought independence and strength before her feelings for Ning developed. His disappointment wounds her; she retreats to the central facility. Ning: “You knew what those contracts meant.” Shu Xiu: “General, not all of us were born with the luxury of an honourable road.”",
         "Regional Research Commander"
       ],
@@ -169,12 +169,12 @@ export const chapters=[
       [
         "The Gathering at the Snowfield",
         "Gifted practitioners vanish near Mount Hui. Nangong suspects Dapan’s surviving followers; investigate the estate and recover the formation diagram. Nangong: “I require the original orders. A household seal can be stolen.”",
-        "The defeated elder admits receiving orders through the current household. The diagram shows living vessels store stolen fortune. Nangong confronts Qingfeng privately before involving Xu.",
+        "The defeated elder admits receiving orders through the current household. The diagram shows living vessels store stolen fortune. The elder refuses to name the person who issued the orders; Nangong seeks a private audience at the inner hall.",
         "Dapan’s Surviving Elder"
       ],
       [
-        "The Daughter of Two Inheritances",
-        "Qingfeng reveals she reconstructed Dapan’s cultivation to protect her family, unaware at first of its remote victims. Now she refuses to surrender its power. “My father died to give me this house.”",
+        "The Price of Two Inheritances",
+        "The household’s inner hall remains sealed. Nangong has the formation diagram but still needs to establish who authorised its use. Seek the person controlling the inheritance.",
         "Nangong defeats Qingfeng and disperses Dapan’s martial imprint. Qingfeng survives; the vessel register names Xu Longxiang. Only now does Xu Fengnian learn of her corruption. Nangong chooses the fate of the records. Qingfeng: “What is left of my father's sacrifice if I cannot hold this estate?” Nangong: “Your life. Begin with that.”",
         "Xuanyuan Qingfeng",
         "Remnant of Xuanyuan Dapan"
