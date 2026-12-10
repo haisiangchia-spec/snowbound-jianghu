@@ -1,4 +1,4 @@
-import {narrativeSpriteSource} from './narrative-art.mjs';
+import {narrativeSpriteSource,narrativeSpriteProfile} from './narrative-art.mjs';
 import {enemyTechnique} from './enemy-techniques.mjs';
 import {narrativeEnemy,encounterFaction} from './narrative-enemies.mjs';
 import {shopSkills} from '../engine/shop-data.mjs';
@@ -110,7 +110,7 @@ let fxBusy=false;
 function animateResolved(snap,events,after,finish){
  const game=$('game'),field=game.querySelector('.field');
  let result=0;
- try{result=snap?playChoreography(field,snap.actors,events,after.actors,fxSound,fxCue,{nonlethal:a=>!!session&&nonlethalActor(session.run,a),enemyTechnique:(a,x)=>enemyTechnique(session?.run,a,x),spriteSource:a=>spriteSource(a,session?.run),enemyPose:(a,pose)=>narrativeSpriteSource(session?.run,a,pose)}):0;}catch(e){console.warn('Combat choreography',e);}
+ try{result=snap?playChoreography(field,snap.actors,events,after.actors,fxSound,fxCue,{nonlethal:a=>!!session&&nonlethalActor(session.run,a),enemyTechnique:(a,x)=>enemyTechnique(session?.run,a,x),spriteSource:a=>spriteSource(a,session?.run),enemyPose:(a,pose)=>narrativeSpriteSource(session?.run,a,pose),enemyAudio:a=>({style:encounterFaction(session?.run)?.style,identity:narrativeSpriteProfile(session?.run,a)?.key})}):0;}catch(e){console.warn('Combat choreography',e);}
  if(!result){finish(events);return;}
  fxBusy=true;game.inert=true;
  const remaining=events.filter(e=>!result.handled.has(e));
