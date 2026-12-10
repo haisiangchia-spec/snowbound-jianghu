@@ -18,7 +18,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function exchangeStyle(hero,tile,mechanic){
  if(tile==='mirror'||mechanic==='teleport'||hero==='chain_master'&&(!tile||tile.startsWith('innate:')||mechanic==='signature'))return 'transposition';
  if(tile==='swap_toss'||mechanic==='swap_toss'||hero==='jujitsuka'&&(!tile||tile.startsWith('innate:')||mechanic==='signature'))return 'throw';
- if(hero==='ronin'||tile==='smoke_bomb'||tile==='back_smoke_bomb'||hero==='wanderer')return 'grounded';
+ if(hero==='ronin'||tile==='smoke_bomb'||tile==='back_smoke_bomb'||mechanic==='smoke'||hero==='wanderer')return 'grounded';
  if(hero==='shadow')return 'qinggong';
  return 'grounded';
 }
@@ -284,12 +284,12 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
  for(let i=0;i<beats.length;i++){
   let beat=beats[i];
   if(beat.type==='turn'){clock=Math.max(clock,hitUntil.get(beat.id)??0);clock+=turnMotion(beat,clock);continue;}
-  if(beat.type==='exchange'){clock=Math.max(clock,...beat.moves.map(m=>hitUntil.get(m.id)??0));clock+=exchangeMotion(beat,clock,beat.moves[0].id);continue;}
+  if(beat.type==='exchange'){clock=Math.max(clock,...beat.moves.map(m=>hitUntil.get(m.id)??0));const special=events.find(e=>e.type==='special');const initiator=special?'player':beat.moves[0].id;clock+=exchangeMotion(beat,clock,initiator,special?{tile:'innate:'+special.hero}:{});continue;}
   if(beat.type==='move'){
    clock=Math.max(clock,hitUntil.get(beat.id)??0);
    const swift=beat.light||beat.kind==='move'&&(identities.get(beat.id)==='shadow'||['strider','shinobi','shadow_charger'].includes(actorData.get(beat.id)?.kind));
    if(swift){while(beats[i+1]?.type==='move'&&beats[i+1].id===beat.id&&beats[i+1].kind==='move'&&beats[i+1].from===beat.to){beat={...beat,to:beats[++i].to};}}
-   const other=beats[i+1];if(beat.kind==='swap'&&other?.type==='move'&&other.kind==='swap'&&other.from===beat.to&&other.to===beat.from){clock+=Math.max(move(beat,clock,false,42),move(other,clock,false,0));i++;}else clock+=move(beat,clock,swift);continue;
+   const other=beats[i+1];if(beat.kind==='swap'&&other?.type==='move'&&other.kind==='swap'&&other.from===beat.to&&other.to===beat.from){clock+=exchangeMotion({moves:[beat,other]},clock,beat.id);i++;}else clock+=move(beat,clock,swift);continue;
   }
   if(beat.type==='scene'){const d=scene(beat,clock);latestImpact=Math.max(latestImpact,clock);clock+=d;continue;}
   if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
