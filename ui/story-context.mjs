@@ -1,3 +1,4 @@
+import {routeObservation} from './story-routes.mjs';
 import {encounterFaction,trialDuel} from './narrative-enemies.mjs';
 import {speakerRegister,registerLines} from './story-audit.mjs';
 import {localVoices} from './story-regional.mjs';
@@ -129,7 +130,7 @@ export function scenePurpose(run){
  const stakes=encounterStakes(run);
  const reason=stakes.mode==='duel'?'A formal martial challenge. Defeat means yielding, not death. Vitality spent still carries forward.':stakes.mode==='capture'?'Subdue the principal opponent alive. Vitality spent still carries forward.':guardian?'The outer confrontation is over; the remaining guardian must be overcome.':final?closing[i]:newRegion?'':inner[(i+local.length-1)%inner.length];
  const progress=stakes.mode==='duel'?'Win the martial challenge.':stakes.mode==='capture'?'Subdue the opponent and secure the evidence.':guardian?'Overcome the remaining guardian.':final?'Secure '+lead+'.':newRegion?'Search for '+lead+'.':'Continue inward.';
- return {reason,progress,phase,newRegion,trialStage:trialStages[run.day-1],transition:previous&&previous.region!==run.region?'You leave '+storyRegion(run.hero,previous.region,run.day)+' behind.':null};
+ return {reason,progress,phase,newRegion,trialStage:trialStages[run.day-1],transition:previous&&previous.region!==run.region?'From '+storyRegion(run.hero,previous.region,run.day)+', you advance towards the same destination.':null};
 }
 
 export function encounterContext(run){
@@ -137,7 +138,7 @@ export function encounterContext(run){
  const boss=run.boss?storyBoss(run.hero,run.day,run.boss,run.region,run.level):null;
  const speech=boss?encounterDialogue(run):null;
  const purpose=scenePurpose(run),faction=encounterFaction(run),register=faction?.register??speakerRegister(run.hero,run.region,localVoices[j][0],run.day);
- return {id:`${run.hero}:${run.day}:${run.region}:${run.level}`,place:storyRegion(run.hero,run.region,run.day),objective:purpose.progress,...purpose,arrival:purpose.newRegion?(j>=11?`${storyRegion(run.hero,run.region,run.day)}. ${faction?.reason??observations[i][j]}`:observations[i][j]+' '+(faction?.reason??'')):null,faction:faction?.name??null,opponent:boss,dialogue:speech?`“${speech.opponent}”`:null,reply:speech?`“${speech.hero}”`:null,register:speech?.register??null,localSpeech:purpose.newRegion?(register===localVoices[j][0]?localVoices[j][1]:(registerLines[register]??faction?.reason??localVoices[j][1])):null,localRegister:register};
+ return {id:`${run.hero}:${run.day}:${run.region}:${run.level}`,place:storyRegion(run.hero,run.region,run.day),objective:purpose.progress,...purpose,arrival:purpose.newRegion?(j>=11?`${storyRegion(run.hero,run.region,run.day)}. ${faction?.reason??observations[i][j]}`:(routeObservation(run.hero,run.day,run.region)??observations[i][j])+' '+(faction?.reason??'')):null,faction:faction?.name??null,opponent:boss,dialogue:speech?`“${speech.opponent}”`:null,reply:speech?`“${speech.hero}”`:null,register:speech?.register??null,localSpeech:purpose.newRegion?(register===localVoices[j][0]?localVoices[j][1]:(registerLines[register]??faction?.reason??localVoices[j][1])):null,localRegister:register};
 }
 export function routeDiscoveries(run){return [...new Set((run.history??[]).map(x=>x.region))].map(region=>{const c=encounterContext({...run,region,boss:null,level:1,history:[]});return c&&{region,place:c.place,text:c.arrival};}).filter(Boolean);}
 export function encounterOutcomes(run){return (run.history??[]).filter(x=>x.boss).map(x=>{const c=encounterContext({...run,...x});return {id:c.id,opponent:c.opponent,outcome:encounterStakes({...run,...x}).outcome};});}
