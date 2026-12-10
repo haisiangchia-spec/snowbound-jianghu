@@ -2,6 +2,7 @@ import {posePixels} from './pose-data.mjs';
 // 64×60 transparent frames are rendered into the same 160×150 coordinate space as the original art.
 // Four poses per character; the original side sprite remains the idle/default fallback.
 export const poseNames=Object.freeze(['front','ready','attack','air']);
+import {accentPixel} from './hero-colours.mjs';
 const palette=[null,20,72,135,194,245], art=new Map();
 export const poseSource=(hero,pose)=>art.get(hero)?.[pose]??null;
 export const poseReady=(async()=>{
@@ -15,7 +16,7 @@ export const poseReady=(async()=>{
    const ctx=canvas.getContext('2d'),frames={};
    for(let p=0;p<4;p++){
     const image=ctx.createImageData(64,60);
-    for(let i=0;i<64*60;i++){const index=pixels[p*64*60+i],gray=palette[index]??0;image.data.set([gray,gray,gray,index?255:0],i*4);}
+    for(let i=0;i<64*60;i++){const index=pixels[p*64*60+i],gray=palette[index]??0;image.data.set([...accentPixel(hero,gray,Math.floor(i/64)/60,i%64/64),index?255:0],i*4);}
     ctx.putImageData(image,0,0);frames[poseNames[p]]=canvas.toDataURL('image/png');
    }
    // Decode every frame before it is used, so the first animation cannot flash a blank image.
