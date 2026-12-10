@@ -36,11 +36,12 @@ p('zhao-kai','Zhao Kai','赵楷','Liyang court','An imperial son and disciple of
 p('dapan','Xuanyuan Dapan','轩辕大磐','Mount Hui','The former patriarch of the Xuanyuan household, defeated by Jingcheng’s self-sacrifice.','Qingfeng: descendant · Jingcheng: opponent',[['shadow',7,'His remaining martial imprint was dispersed.']]),
 p('jingcheng','Xuanyuan Jingcheng','轩辕敬城','Mount Hui','A scholar and Qingfeng’s father who sacrificed his life to end Dapan’s domination of the household.','Qingfeng: daughter'),
 p('zhao-huangchao','Zhao Huangchao','赵黄巢','Liyang / Daoist lineage','A reclusive Daoist associated with the imperial clan and its interest in martial fortune.','Liyang: imperial lineage',[['wanderer',7,'His authorisation appears on the recovered ledger.']]),
+p('tuoba','Tuoba Bodhisattva','拓跋菩萨','Northern Mang','A formidable Northern Mang military master whose unassuming appearance conceals extraordinary martial prowess.','Northern Mang: military allegiance'),
 p('bai-yu','Bai Yu','白玉','Original campaign character','A former deathsworn companion from Qingniao’s childhood.','Qingniao: childhood companion',[['ronin',4,'Located alive.'],['ronin',7,'Freed and able to testify.']]),
 p('lin-yue','Lin Yue','林月','Original campaign character','A young practitioner struggling to improve her cultivation.','Nangong: acquaintance',[['shadow',5,'Abandoned the altered form after learning its cost.']]),
 p('a-shan','A-Shan','阿山','Original campaign character','A young swordsman accompanying Deng Tai’e.','Deng: mentor',[['chain_master',4,'Rejected the price of sanctioned ascension.']])
 ];
-const introduced={'bai-yu':['ronin',2],'lin-yue':['shadow',1],'a-shan':['chain_master',1]};
+const introduced={'tuoba':['jujitsuka',6],'bai-yu':['ronin',2],'lin-yue':['shadow',1],'a-shan':['chain_master',1]};
 export function visibleProfiles(s){return profiles.filter(p=>!introduced[p.id]||clearedTrials(s,introduced[p.id][0])>=introduced[p.id][1]).map(p=>({...p,notes:p.notes.filter(([h,d])=>clearedTrials(s,h)>=d).map(x=>x[2])}));}
 export const factions=[
  ['Northern Liang','The Xu household’s northern military territory; a vital defence against Northern Mang and a source of imperial anxiety.'],
