@@ -99,6 +99,23 @@ const inner=[
  'The way in is open. Clear the next obstruction.',
  'The outer defences are behind you. The inner passage remains.'
 ];
+// Presentation-only encounter stakes. No changes to HP, rewards, AI, or engine death events.
+export function encounterStakes(run){
+ if(!run?.boss)return {mode:'hostile',outcome:'overcome'};
+ if(run.boss==='corrupted_soul')return {mode:'hostile',outcome:'dispersed'};
+ if(run.boss==='shogun'){
+  const k=run.hero+':'+run.day;
+  if(['wanderer:1','wanderer:2','shadow:2','jujitsuka:6','chain_master:3','chain_master:6','chain_master:7'].includes(k))return {mode:'duel',outcome:'challenged_alive'};
+  if(['ronin:7','shadow:7'].includes(k))return {mode:'capture',outcome:'defeated_alive'};
+  if(k==='jujitsuka:7')return {mode:'capture',outcome:'host_subdued'};
+  if(['wanderer:3','wanderer:7','chain_master:4'].includes(k))return {mode:'hostile',outcome:'destroyed'};
+ }
+ return {mode:'hostile',outcome:'overcome'};
+}
+export function nonlethalActor(run,a){
+ const mode=encounterStakes(run).mode;
+ return mode==='duel'||mode==='capture'&&a?.kind===run?.boss&&a?.boss===true;
+}
 export function scenePurpose(run){
  const i=order.indexOf(run.hero),j=regionIds.indexOf(run.region),lead=leads[i]?.[run.day-1];
  if(!lead||j<0)return null;
@@ -106,8 +123,9 @@ export function scenePurpose(run){
  const final=run.region==="The Shogun's Castle",guardian=run.region==='Crimson Shrine';
  const newRegion=local.length===0;
  const phase=guardian?'Guardian':final?'Final approach':newRegion?'New location':'Inner approach';
- const reason=guardian?'The outer confrontation is over; the remaining guardian must be overcome.':final?closing[i]:newRegion?'':inner[(i+local.length-1)%inner.length];
- const progress=guardian?'Overcome the remaining guardian.':final?'Secure '+lead+'.':newRegion?'Search for '+lead+'.':'Continue inward.';
+ const stakes=encounterStakes(run);
+ const reason=stakes.mode==='duel'?'A formal martial challenge. Defeat means yielding, not death. Vitality spent still carries forward.':stakes.mode==='capture'?'Subdue the principal opponent alive. Vitality spent still carries forward.':guardian?'The outer confrontation is over; the remaining guardian must be overcome.':final?closing[i]:newRegion?'':inner[(i+local.length-1)%inner.length];
+ const progress=stakes.mode==='duel'?'Win the martial challenge.':stakes.mode==='capture'?'Subdue the opponent and secure the evidence.':guardian?'Overcome the remaining guardian.':final?'Secure '+lead+'.':newRegion?'Search for '+lead+'.':'Continue inward.';
  return {reason,progress,phase,newRegion,trialStage:trialStages[run.day-1],transition:previous&&previous.region!==run.region?'You leave '+storyRegion(run.hero,previous.region,run.day)+' behind.':null};
 }
 
@@ -119,4 +137,4 @@ export function encounterContext(run){
  return {id:`${run.hero}:${run.day}:${run.region}:${run.level}`,place:storyRegion(run.hero,run.region,run.day),objective:t[1],...purpose,arrival:purpose.newRegion?observations[i][j]:null,opponent:boss,dialogue:speech?`“${speech.opponent}”`:null,reply:speech?`“${speech.hero}”`:null,register:speech?.register??null,localSpeech:purpose.newRegion?(register===localVoices[j][0]?localVoices[j][1]:registerLines[register]):null,localRegister:register};
 }
 export function routeDiscoveries(run){return [...new Set((run.history??[]).map(x=>x.region))].map(region=>{const c=encounterContext({...run,region,boss:null,level:1,history:[]});return c&&{region,place:c.place,text:c.arrival};}).filter(Boolean);}
-export function encounterOutcomes(run){return (run.history??[]).filter(x=>x.boss).map(x=>{const c=encounterContext({...run,...x});return {id:c.id,opponent:c.opponent,outcome:'overcome'};});}
+export function encounterOutcomes(run){return (run.history??[]).filter(x=>x.boss).map(x=>{const c=encounterContext({...run,...x});return {id:c.id,opponent:c.opponent,outcome:encounterStakes({...run,...x}).outcome};});}
