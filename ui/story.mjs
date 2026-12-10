@@ -1,3 +1,4 @@
+import {narrativeBoss} from './narrative-enemies.mjs';
 import {revisedPlace} from './story-audit.mjs';
 import {epilogues} from './story-regional.mjs';
 import {routeDiscoveries,encounterOutcomes} from "./story-context.mjs";
@@ -10,6 +11,6 @@ export function chooseStory(s,hero,choice){if(s.pending!==hero||!Number.isIntege
 export const finaleReady=s=>s.completed===35&&!s.pending&&order.every(h=>Object.hasOwn(s.choices,h));
 export function ending(s){if(!finaleReady(s))throw Error('Finale locked');return [...finale,...order.map((h,i)=>[chapters[i].title,epilogues[i][s.choices[h]]])];}
 export function briefing(s,hero,day){const i=order.indexOf(hero),t=storyTrial(hero,day);if(!t||day>storyDay(s,hero)||day<1)throw Error('Story trial locked');const incoming=day===1&&i>0?chapters[i-1].handover+(i===1?' '+chapters[0].effects[s.choices[order[0]]]: ''):'';const context=hero==='jujitsuka'&&day===4?'Bai Yu’s testimony confirms the transport numbers.':hero==='chain_master'&&day===3?(['Nangong supplies her copied diagrams.','Nangong supplies the guarded original.','Qingfeng supplies corrected diagrams and testimony.'][s.choices.shadow]??''):'';return {title:t[0],text:t[1]+' '+context,incoming,replay:i*7+day<=s.completed};}
-export function storyBoss(hero,day,kind,region,level){const t=storyTrial(hero,day);if(!t)return null;if(kind==='shogun')return t[3];if(kind==='corrupted_soul')return t[4];return opponents[order.indexOf(hero)]?.[bossIds.indexOf(kind)]??null;}
+export function storyBoss(hero,day,kind,region,level){return narrativeBoss({hero,day,region,level,boss:kind});}
 
 export const storyRegion=(hero,id,day)=>revisedPlace(hero,id,day,regions[order.indexOf(hero)]?.[regionIds.indexOf(id)]??id);
