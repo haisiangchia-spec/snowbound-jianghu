@@ -148,3 +148,12 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 .choreo-sword-pull{background:linear-gradient(180deg,transparent 0%,#7a8d8077 30%,#536d60 50%,#7a8d8077 70%,transparent 100%);border:0;height:8px;box-shadow:none}
 .tile .tname{font-size:clamp(9px,1.25vw,12px);line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 @media(max-width:600px){.tile .tname{font-size:10px;line-height:1.05}}
+
+/* Narrative-only enemy martial effect layer. Existing coverage and impact rings retain their timing. */
+.choreo-enemy-art{position:absolute;z-index:7;pointer-events:none;width:56px;height:28px;opacity:0;transform-origin:left center;overflow:visible}
+.choreo-enemy-art svg{width:100%;height:100%;overflow:visible;display:block}
+.enemy-art-silk{width:76px;filter:drop-shadow(0 0 2px #a03b4533)}
+.enemy-art-talisman{width:44px;height:35px}
+.enemy-art-fire,.enemy-art-water{width:62px;height:30px}
+.enemy-art-palm{width:48px;height:30px}
+.choreo-yield{position:absolute;pointer-events:none;font-size:12px;font-weight:700;color:#555;white-space:nowrap;z-index:9;opacity:0}
