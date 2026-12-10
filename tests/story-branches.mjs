@@ -164,3 +164,9 @@ while(queue.length){const s=queue.pop(),key=order.map(h=>clearedTrials(s,h)).joi
  for(const h of available){const day=clearedTrials(s,h)+1;assert.equal(storyDay(s,h),day);assert(briefing(s,h,day).text);let next=commitVictory(s,{hero:h,day,phase:'victory',history:[]});assert.notEqual(next,s);assert.equal(commitVictory(next,{hero:h,day,phase:'victory',history:[]}),next);if(next.pending)next=chooseStory(next,h,0);queue.push(next);transitions++;}
 }
 assert.equal(finished,1);console.log(JSON.stringify({parallelStates:seenStates.size,transitions,finished,status:'pass'}));
+
+const {knowledgeBefore,newlyAvailable,correspondence}=await import('../ui/story.mjs');
+let interleaved=newStory();const clear=(h,d)=>{const prev=interleaved;interleaved=commitVictory(interleaved,{hero:h,day:d,phase:'victory',history:[]});assert.notEqual(prev,interleaved);return prev;};
+clear('wanderer',1);clear('wanderer',2);const beforeArmour=clear('wanderer',3);assert(newlyAvailable(beforeArmour,interleaved).some(x=>x.hero==='ronin'&&x.day===1));assert.equal(correspondence(beforeArmour,'ronin',1),null);assert.equal(correspondence(interleaved,'ronin',1).from,'Xu Fengnian');
+const original=briefing(interleaved,'ronin',1);clear('ronin',1);for(let day=4;day<=7;day++)clear('wanderer',day);interleaved=chooseStory(interleaved,'wanderer',0);assert.equal(briefing(interleaved,'ronin',1).incoming,original.incoming);assert.equal(briefing(interleaved,'ronin',1).replay,true);assert.equal(knowledgeBefore(interleaved,'ronin',1).choices.wanderer,undefined);
+console.log(JSON.stringify({chronologicalReplay:'pass',correspondenceGate:'pass',unlockNotification:'pass'}));
