@@ -115,7 +115,7 @@ export const chapters=[
       [
         "Freedom at Another’s Expense",
         "Shu Xiu confronts Qingniao. “You never had to ask for his affection.” Qingniao replies, “I know what it is to want what I cannot have. You bought your freedom with theirs.”",
-        "Shu Xiu survives and reveals the scripture network. Bai Yu and the captives are freed. Ning offers companionship without obligation. Qingniao decides her own future. Ning: “When you choose your next posting, I would like to know where it is.” Qingniao: “It may not be a posting.”",
+        "Shu Xiu survives and reveals the scripture network. Bai Yu and the remaining captives are freed. Ning offers companionship without obligation. Qingniao decides her own future. Ning: “When you choose your next posting, I would like to know where it is.” Qingniao: “It may not be a posting.”",
         "Shu Xiu",
         "Southern Border Gu Formation"
       ]
@@ -138,7 +138,7 @@ export const chapters=[
     "trials": [
       [
         "The Library of Ten Thousand Forms",
-        "Shu Xiu’s records reveal altered scriptures. Lin Yue studies one to overcome failing cultivation; Nangong recognises her mother’s corrections. Find an older copy. Lin Yue: “Senior sister, for once the other students wait to see my form.” Nangong: “Then make certain it is your form they are seeing.”",
+        "A young practitioner brings an altered scripture to Tingchao Pavilion. Lin Yue studies one to overcome failing cultivation; Nangong recognises her mother’s corrections. Find an older copy. Lin Yue: “Senior sister, for once the other students wait to see my form.” Nangong: “Then make certain it is your form they are seeing.”",
         "The older copy exposes changes. Lin Yue’s breakthrough depends on repeated use of the altered form. Nangong resists the temptation of a similar shortcut.",
         "Manuscript Thief"
       ],
@@ -198,7 +198,7 @@ export const chapters=[
     "trials": [
       [
         "The Master’s Mountain",
-        "Nangong’s warning names Xu Longxiang. Zhao Xituan shelters him at Longhu, where his strength reacts to a disturbed formation. Protect the nearby settlement. Zhao Xituan: “A mountain need not prove its height by crushing the valley.” Xu Longxiang: “Master, can I help the people down there?”",
+        "Hong Xixiang warns Zhao Xituan that stolen cultivation may threaten his disciple. Zhao Xituan shelters him at Longhu, where his strength reacts to a disturbed formation. Protect the nearby settlement. Zhao Xituan: “A mountain need not prove its height by crushing the valley.” Xu Longxiang: “Master, can I help the people down there?”",
         "The rogue formation breaks. Zhao Xituan explains that the disturbance came from outside the boy. Restraint is not shame.",
         "Rogue Qi Master"
       ],
@@ -258,7 +258,7 @@ export const chapters=[
     "trials": [
       [
         "The Withering Peach Blossom",
-        "Xu Longxiang brings the broken anchor. Deng notices sword intent draining from ancient blades. His young companion A-Shan asks why equally diligent swordsmen advance differently. A-Shan: “Master, why do some swordsmen never improve?” Deng: “Even a fine tree struggles when someone diverts its water.”",
+        "Deng notices sword intent draining from ancient blades. His young companion A-Shan asks why equally diligent swordsmen advance differently. A-Shan: “Master, why do some swordsmen never improve?” Deng: “Even a fine tree struggles when someone diverts its water.”",
         "The relay is severed. Martial fortune crosses the boundary between realms. Deng remembers Wu Su’s protection when he was a neglected child.",
         "Celestial Relay Keeper"
       ],
