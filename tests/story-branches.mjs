@@ -133,3 +133,22 @@ assert.notEqual(narrativeSpriteSource({hero:'wanderer',day:1},bossArt),narrative
 let artChecks=0;
 for(const hero of order)for(let day=1;day<=7;day++)for(const kind of enemyKinds){const src=narrativeSpriteSource({hero,day},{kind,side:'enemy'});assert(src?.startsWith('data:image/svg+xml'));assert(decodeURIComponent(src).includes('viewBox="0 0 200 172"'));artChecks++;}
 console.log(JSON.stringify({artChecks,status:'pass'}));
+
+// Enumerate actual engine routes, rather than merely independent region slots.
+const {routes}=await import('../engine/campaign.mjs');
+const {routeDistricts,routePlace}=await import('../ui/story-routes.mjs');
+const {storyRegion}=await import('../ui/story.mjs');
+const terminal="The Shogun's Castle";
+function paths(region,path=[]){const next=[...path,region];return region===terminal?[next]:routes[region].flatMap(x=>paths(x,next));}
+const alternatives=paths('Bamboo Grove');assert.equal(alternatives.length,8);
+let routeChecks=0;
+for(const hero of order)for(let day=1;day<=7;day++)for(const alternative of alternatives){
+ const path=day===7?[...alternative,'Crimson Shrine']:alternative;
+ const district=routeDistricts[order.indexOf(hero)][day-1];
+ for(const region of path.slice(0,-(day===7?2:1)))assert(storyRegion(hero,region,day).startsWith(district+' — '));
+ assert.equal(new Set(path.map(region=>storyRegion(hero,region,day))).size,path.length);
+ routeChecks++;
+}
+assert(!/Qingfeng/.test(chapters[2].trials[6][1]));
+assert(!/Shu Xiu/.test(chapters[1].trials[5][1]));
+console.log(JSON.stringify({routeChecks,alternatives:alternatives.length,status:'pass'}));
