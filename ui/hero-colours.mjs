@@ -1,10 +1,10 @@
 // Restrained ink-wash accents. Preserve shadows, face highlights, silhouettes and alpha.
 export const heroColours=Object.freeze({
- wanderer:[132,153,178],ronin:[71,108,99],shadow:[165,175,197],jujitsuka:[156,147,100],chain_master:[195,142,151]
+ wanderer:[112,141,174],ronin:[63,107,98],shadow:[167,179,199],jujitsuka:[137,144,91],chain_master:[190,132,143]
 });
 export function accentPixel(hero,g,y,x=.5){
  const hue=heroColours[hero];if(!hue||g<36||g>232||y<.30||y>.94)return [g,g,g];
- const intensity=Math.max(0,1-Math.abs(g-139)/110)*.48*(hero==='chain_master'?.63:1);
+ const intensity=Math.max(0,1-Math.abs(g-139)/110)*.62*(hero==='chain_master'?.55:1);
  const mean=hue.reduce((a,b)=>a+b,0)/3;
  return hue.map(v=>Math.round(Math.max(0,Math.min(255,g+(v-mean)*intensity))));
 }
