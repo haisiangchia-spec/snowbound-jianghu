@@ -157,3 +157,10 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 .enemy-art-fire,.enemy-art-water{width:62px;height:30px}
 .enemy-art-palm{width:48px;height:30px}
 .choreo-yield{position:absolute;pointer-events:none;font-size:12px;font-weight:700;color:#555;white-space:nowrap;z-index:9;opacity:0}
+
+/* Distinct protagonist attack accents, placed on the already-resolved target cells. */
+.choreo-spear-sweep,.choreo-peach-swords,.choreo-second-edge{position:absolute;pointer-events:none;opacity:0;z-index:7;overflow:visible}
+.choreo-spear-sweep{width:clamp(38px,7vw,80px);height:36px}
+.choreo-peach-swords{width:clamp(32px,6vw,68px);height:40px}
+.choreo-spear-sweep svg,.choreo-peach-swords svg{display:block;width:100%;height:100%;overflow:visible}
+.choreo-second-edge{width:40px;height:25px;border-top:2px solid #777;border-radius:50%;box-shadow:0 -2px 0 -1px #aaa}
