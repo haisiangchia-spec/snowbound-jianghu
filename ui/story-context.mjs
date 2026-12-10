@@ -115,7 +115,7 @@ export function encounterContext(run){
  const i=order.indexOf(run.hero),j=regionIds.indexOf(run.region),t=storyTrial(run.hero,run.day);if(i<0||j<0||!t)return null;
  const boss=run.boss?storyBoss(run.hero,run.day,run.boss,run.region,run.level):null;
  const speech=boss?encounterDialogue(run):null;
- const purpose=scenePurpose(run),register=speakerRegister(run.hero,run.region,localVoices[j][0]);
+ const purpose=scenePurpose(run),register=speakerRegister(run.hero,run.region,localVoices[j][0],run.day);
  return {id:`${run.hero}:${run.day}:${run.region}:${run.level}`,place:storyRegion(run.hero,run.region,run.day),objective:t[1],...purpose,arrival:purpose.newRegion?observations[i][j]:null,opponent:boss,dialogue:speech?`“${speech.opponent}”`:null,reply:speech?`“${speech.hero}”`:null,register:speech?.register??null,localSpeech:purpose.newRegion?(register===localVoices[j][0]?localVoices[j][1]:registerLines[register]):null,localRegister:register};
 }
 export function routeDiscoveries(run){return [...new Set((run.history??[]).map(x=>x.region))].map(region=>{const c=encounterContext({...run,region,boss:null,level:1,history:[]});return c&&{region,place:c.place,text:c.arrival};}).filter(Boolean);}
