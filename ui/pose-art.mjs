@@ -26,10 +26,19 @@ export const poseReady=(async()=>{
  return art.size===Object.keys(posePixels).length;
 })();
 export const nativeAttacks=Object.freeze({
- wanderer:['katana','swirl','back_strike','blade_patience','charge','lightning'],
- ronin:['spear'],
- shadow:['swirl','katana','back_strike','shadow_kama','twin_tessen','shadow_dash','back_shadow_dash'],
- jujitsuka:['dragon_punch','scar_strike','ki_push','tanegashima','sai'],
- chain_master:['meteor_hammer','chakram','lightning','earth_impale','blazing_suisei']
+ wanderer:['katana','swirl','back_strike','blade_patience','charge','back_charge','lightning','arrow','spear','shadow_kama','sharp_turn','nagiboku','ki_push','grappling_hook'],
+ ronin:['spear','katana','back_strike','swirl','shadow_kama','nagiboku','charge','back_charge','sharp_turn','blade_patience','grappling_hook','bo','earth_impale','ki_push','tetsubo'],
+ shadow:['swirl','katana','back_strike','shadow_kama','twin_tessen','shadow_dash','back_shadow_dash','hookblade','sai','nagiboku','sharp_turn','blade_patience','grappling_hook','charge','back_charge'],
+ jujitsuka:['dragon_punch','scar_strike','ki_push','tanegashima','sai','katana','tetsubo','bo','charge','back_charge','swirl','sharp_turn','earth_impale','nagiboku','grappling_hook'],
+ chain_master:['meteor_hammer','chakram','lightning','earth_impale','blazing_suisei','arrow','crossbow','kunai','shuriken','mon','grappling_hook','katana','swirl','spear','back_strike','blade_patience','charge','back_charge','ki_push','shadow_kama','nagiboku','hookblade','sharp_turn']
 });
 export const hasNativeAttack=(hero,tile)=>nativeAttacks[hero]?.includes(tile)??false;
+
+// Shared stance art is selected by the actual move, not by damage dealt.
+export function playerAttackPose(hero,tile,mechanic){
+ if(!hasNativeAttack(hero,tile))return null;
+ if(['dash','phase','teleport','smoke','swap_toss'].includes(mechanic))return null;
+ // Deng commands remote swords from a composed stance rather than swinging a weapon.
+ if(hero==='chain_master'&&['meteor_hammer','chakram','lightning','earth_impale','blazing_suisei','arrow','crossbow','kunai','shuriken','mon','grappling_hook','ki_push'].includes(tile))return 'ready';
+ return 'attack';
+}
