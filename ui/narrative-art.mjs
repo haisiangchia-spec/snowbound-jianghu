@@ -88,11 +88,38 @@ function draw(profile){
  const armour=robe==='armour';
  const body=armour?'<path d="M79 57L105 55L119 65L118 105L108 114H84L76 103Z" fill="'+cloth+'"/><path d="M79 61L91 70L106 61L116 70L112 89H81Z" fill="'+accent+'"/><path d="M83 72H111M83 79H111M83 86H111M84 95H110" fill="none" stroke="'+light+'" stroke-width="2"/><path d="M78 100L66 130L88 127L96 112L105 127L127 130L116 100Z" fill="'+cloth+'"/>':'<path d="M79 56L102 54L118 66L112 100L130 145L103 141L96 126L85 145L64 146L80 100Z" fill="'+cloth+'"/><path d="M84 57L99 77L111 61L104 91L94 101L87 83Z" fill="'+light+'"/><path d="M79 99H115L113 106H78Z" fill="'+accent+'"/><path d="M93 107L79 139M103 110L116 139" stroke="'+light+'" fill="none" opacity=".6"/>';
  const phaseArt=phase===2?'<path d="M69 48Q53 87 65 133M122 45Q142 90 130 134" stroke="'+accent+'" stroke-width="2.5" fill="none" opacity=".8"/>':'';
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 172" width="200" height="172"><g stroke="'+ink+'" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">'+(floating?'<path d="M64 150Q98 159 132 150M76 156Q100 163 124 156" stroke="'+accent+'" fill="none" opacity=".6"/>':'<path d="M75 126L90 126L90 151L81 157H65L65 151L76 147ZM103 126L116 126L123 151L134 153V158H113L105 149Z" fill="'+ink+'"/>')+phaseArt+body+'<path d="M80 60L67 75L73 98L83 91L80 77M113 62L123 72L135 78L130 88L113 82" fill="'+cloth+'"/><path d="M73 93L77 101L84 97L83 90Z M129 78L138 79L140 85L132 91L126 86Z" fill="'+skin+'"/><path d="M94 48V57L102 64L107 56V48Z" fill="'+skin+'"/><g transform="translate(0 '+(top-27)+')"><path d="M86 29L109 28L114 38L108 50L98 54L88 48L83 39Z" fill="'+skin+'"/><g fill="'+hair+'">'+headArt+'</g>'+(head==='mask'?'':'<path d="M101 38H109M106 46L110 45" fill="none" stroke-width="1.5"/>')+'</g>'+weapons+'</g></svg>';
+ // Each pose uses the same canvas and foot baseline. Weapon and hand geometry move together.
+ const pose=profile.pose??'idle';
+ const gesture=weapon==='silk'||weapon==='gu'||weapon==='chess'||weapon==='seal'||weapon==='element';
+ const unarmed=weapon==='fist';
+ const attack=pose==='attack',ready=pose==='ready',air=pose==='air',front=pose==='front',yielding=pose==='yield';
+ const extended=attack&&!(gesture||unarmed);
+ const sleeve=yielding?'<path d="M80 60L70 82L81 105L88 98L82 79M113 62L123 82L115 103L107 97L113 79" fill="'+cloth+'"/>':
+ attack?(gesture?'<path d="M80 60L59 50L50 64L69 79L83 77M113 62L130 51L147 62L142 72L113 80" fill="'+cloth+'"/>':
+ unarmed?'<path d="M80 60L69 76L82 91L92 79L83 69M113 62L135 69L151 75L148 87L113 82" fill="'+cloth+'"/>':
+ '<path d="M80 60L67 77L81 92L89 81L82 70M113 62L136 68L150 77L146 89L113 82" fill="'+cloth+'"/>'):
+ front?'<path d="M80 60L66 77L90 96L96 87L79 76M113 62L127 78L107 96L101 87L115 76" fill="'+cloth+'"/>':
+ ready?'<path d="M80 60L68 75L84 86L91 78L80 70M113 62L122 57L133 68L127 80L113 76" fill="'+cloth+'"/>':
+ air?'<path d="M80 60L59 69L49 83L58 89L84 75M113 62L134 56L149 69L142 79L113 76" fill="'+cloth+'"/>':
+ '<path d="M80 60L67 75L73 98L83 91L80 77M113 62L123 72L135 78L130 88L113 82" fill="'+cloth+'"/>';
+ const hands=yielding?'<path d="M80 99L87 105L91 101L86 95Z M108 97L115 105L121 100L114 94Z"/>':
+ attack?(gesture?'<path d="M48 59L55 55L62 60L59 67L50 69Z M143 60L152 58L156 65L148 71L141 67Z"/>':
+ '<path d="M82 80L90 77L94 83L88 91Z M146 74L155 72L160 79L154 88L146 86Z"/>'):
+ front?'<path d="M88 87L98 85L101 92L94 98Z M103 87L111 89L109 97L100 95Z"/>':
+ ready?'<path d="M84 77L93 76L97 81L88 88Z M128 64L138 64L141 71L133 77Z"/>':
+ air?'<path d="M48 80L57 77L61 85L55 91Z M143 66L153 65L157 73L149 79Z"/>':
+ '<path d="M73 93L77 101L84 97L83 90Z M129 78L138 79L140 85L132 91L126 86Z"/>';
+ const weaponTransform=yielding?'translate(-17 25) rotate(22 130 85)':attack?(gesture?'translate(15 -17)':unarmed?'translate(18 -2)':'translate(15 -5) rotate(22 130 85)'):front?'translate(-28 7) scale(.92 1)':ready?'translate(0 -12) rotate(-18 130 85)':air?'translate(13 -10) rotate(-10 130 85)':'';
+ const posture=yielding?'translate(0 18) scale(1 .88)':air?'translate(0 -10)':attack&&!gesture?'rotate(4 100 142)':'';
+ const extra=attack&&weapon==='silk'?'<path d="M145 67Q165 22 196 44M147 67Q172 58 195 83M148 67Q179 105 196 103" stroke="'+accent+'" fill="none" stroke-width="2"/>':
+ attack&&weapon==='chess'?'<circle cx="53" cy="48" r="5" fill="'+light+'"/><circle cx="169" cy="32" r="4" fill="'+cloth+'"/>':
+ front&&gesture?'<path d="M77 82Q100 67 123 82M77 103Q100 117 123 103" stroke="'+accent+'" fill="none" stroke-width="2"/>':'';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 172" width="200" height="172"><g stroke="'+ink+'" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">'+(floating?'<path d="M64 150Q98 159 132 150M76 156Q100 163 124 156" stroke="'+accent+'" fill="none" opacity=".6"/>':'<path d="M75 126L90 126L90 151L81 157H65L65 151L76 147ZM103 126L116 126L123 151L134 153V158H113L105 149Z" fill="'+ink+'"/>')+'<g transform="'+posture+'">'+phaseArt+body+sleeve+'<g fill="'+skin+'">'+hands+'</g><path d="M94 48V57L102 64L107 56V48Z" fill="'+skin+'"/><g transform="translate(0 '+(top-27)+')"><path d="M86 29L109 28L114 38L108 50L98 54L88 48L83 39Z" fill="'+skin+'"/><g fill="'+hair+'">'+headArt+'</g>'+(head==='mask'?'':'<path d="M101 38H109M106 46L110 45" fill="none" stroke-width="1.5"/>')+'</g><g transform="'+weaponTransform+'">'+weapons+'</g>'+extra+'</g></g></svg>';
 }
-export function narrativeSpriteSource(run,a){
+export function narrativeSpriteSource(run,a,pose='idle'){
  const profile=narrativeSpriteProfile(run,a);if(!profile)return null;
- const key=profile.key+':'+(profile.phase??1);
+ profile.pose=pose;
+ const key=profile.key+':'+(profile.phase??1)+':'+pose;
  if(!cache.has(key))cache.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(draw(profile)));
  return cache.get(key);
 }
