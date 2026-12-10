@@ -229,7 +229,7 @@ const textOnlyProfiles=new Set(['li','zhao-kai','jingcheng','bai-yu','lin-yue','
 function storyPortrait(name){
  const p=visibleProfiles(story).find(p=>p.name===name||p.id===name);
  if(!p||textOnlyProfiles.has(p.id))return '';
- return '<img class="story-speaker-portrait" src="./ui/assets/portraits/'+escape(p.id)+'.webp" alt="" width="76" height="76">';
+ return '<img class="story-speaker-portrait" src="./ui/assets/portraits/'+escape(p.id)+'.webp?v=7448f30" alt="" width="76" height="76">';
 }
 function storySpeech(name,words,hero=false){
  return '<div class="story-speaker">'+storyPortrait(name)+'<p><strong>'+(hero?label('hero',name):escape(name))+'</strong>: '+escape(words)+'</p></div>';
@@ -240,7 +240,7 @@ function storyLetter(letter,prefix='Correspondence · '){
 function journalPortrait(p){
  const seal='<div class="journal-portrait-placeholder"><span>'+escape(p.zh)+'</span><small>江湖人物 · Record</small></div>';
  if(textOnlyProfiles.has(p.id))return seal;
- return '<img class="journal-portrait" src="./ui/assets/portraits/'+escape(p.id)+'.webp" alt="Ink portrait of '+escape(p.name)+'" hidden>'+seal;
+ return '<img class="journal-portrait" src="./ui/assets/portraits/'+escape(p.id)+'.webp?v=7448f30" alt="Ink portrait of '+escape(p.name)+'" hidden>'+seal;
 }
 function journalContent(){const entries=visibleProfiles(story);let content='';
  if(journalTab==='Prologue')content='<p class="journal-kicker">Before the game · television series spoilers</p>'+primer.map(([h,t])=>'<section><h3>'+escape(h)+'</h3><p>'+escape(t)+'</p></section>').join('');
