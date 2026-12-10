@@ -17,9 +17,29 @@ export const localVoices=[
 export const merchantSpeech={warring:'Choose a form that suits your hand. A sharp blade is useless if you cannot wield it.',combo:'One form prepares the next, gongzi. Consider the sequence before choosing.',guarding:'A body is like a mountain stream: preserve its source, and the current will endure.',dancer:'Where the foot goes, the blade follows. Choose your step with care.',astronomer:'The heavens offer signs, not certainties. Examine the terms before you accept.'};
 export const regionalBoss={daoist:['A closed gate is a warning, not an invitation.','Even a strong current must yield to stone.'],merchant:['Esteemed guest, the landing is under my protection.','Surely we can settle this without crossing blades.'],chu:['These stones have outlasted a kingdom. I will not surrender them lightly.','The old halls have a keeper still.'],court:['By order of my superiors, further passage is prohibited.','Your request cannot be granted. I advise you to withdraw.'],sect:['This ground is under my school’s protection.','If you insist on passage, demonstrate your form.']};
 export const epilogues=[
- ['Qingniao keeps the ledger under her own protection. Jiang Ni’s couriers carry verified answers to the Chu families without exposing the prisoners’ locations.','Northern Liang’s officers must account for the withheld names. Jiang Ni accepts the verified report, but tells Xu Fengnian that her trust will depend on what his officers do next.','Copies reach the provinces. Jiang Ni’s network helps endangered families move before retaliation reaches them; some prisoners remain harder to trace.'],
- ['Bai Yu sends Qingniao a letter from a town where nobody knows her former rank. She has chosen her own work. Her letter contains a sketch of the sign above her new door, bearing her own name.','A letter from Northern Liang confirms Bai Yu is recovering. Qingniao visits when she can. Together they choose a name for Bai Yu’s room instead of letting the guards assign it a number.','Qingniao preserves Bai Yu’s notes beside the names of those freed, and keeps the promised place at her table empty. No reliable report establishes whether her friend survived the sabotage.'],
- ['The master scripture is gone. Nangong Pushe retains only the copied formation diagrams and her mother’s corrections, and resumes her studies with Lin Yue, who now keeps her own record of every form.','The manuscript remains under guard for examination, not instruction. Nangong Pushe and Lin Yue insist that every researcher also read the record of its victims.','The restored scripture returns to its school. Lin Yue helps its elders demonstrate the corrected form and disclose the harm caused by the altered one.'],
- ['Xu Longxiang returns to his brother. Xu Fengnian asks where he wishes to train next, and waits for his brother to answer.','Xu Longxiang returns to his teachers and asks to begin again with the fundamentals. He helps Xiao He learn the same exercises, explaining that restraint is a choice, not a punishment.','Xu Longxiang sets out on a road of his own choosing. He promises his brother he will write home, though he admits he may need help with the letters.'],
- ['Copies of the evidence reach the sects. A-Shan helps circulate the warning among junior disciples. The sects disagree on much, but agree to scrutinise unfamiliar teachings.','The five protagonists retain copies of their evidence. Their alliance rests on a promise to warn one another if the signs return; Deng asks A-Shan to question even their conclusions.','The imperial architects receive the record of the deception. Deng Tai’e demands an accounting while A-Shan records the names of the harmed disciples. Whether the court answers remains uncertain.']
+  [
+    "Jiang Ni keeps the ledger under Western Chu protection. Her couriers share verified answers without exposing vulnerable families.",
+    "Xu Weixiong protects the names while Northern Liang officers account for their actions. Jiang Ni accepts the report, not a promise of trust.",
+    "Copies reach the provinces. Jiang Ni’s network relocates endangered families; some prisoners remain harder to trace."
+  ],
+  [
+    "Qingniao accepts Ning Emei’s courtship. They walk together as equals; Bai Yu writes from a home of her own.",
+    "Ning and Qingniao keep each other company without promises. Bai Yu begins a life beyond the death roll.",
+    "Qingniao chooses her own road. Ning respects her decision; Bai Yu writes to her under her own name."
+  ],
+  [
+    "Dapan’s dangerous records are destroyed. Nangong retains the copied reversal diagrams, and Qingfeng begins rebuilding her household without stolen power.",
+    "The records remain under guard for examination, not instruction. Qingfeng and Nangong insist that researchers read the victims’ testimony.",
+    "Qingfeng receives the corrected teachings after publicly acknowledging the harm. Lin Yue helps demonstrate the unaltered forms."
+  ],
+  [
+    "Xu Longxiang returns to his family. Xu Weixiong asks what he wishes to do next and listens to his answer.",
+    "Xu Longxiang helps Zhao Xituan reform Longhu, teaching Xiao He that restraint is a choice, not a punishment.",
+    "Xu Longxiang sets out on his own road. He promises Xu Weixiong he will write, though he may need help with the letters."
+  ],
+  [
+    "Copies reach the sects. A-Shan circulates the warning among junior disciples; Wu Liuding and Cuihua challenge inherited obligations.",
+    "The five retain the evidence and promise to warn one another. Deng asks A-Shan to question even their conclusions.",
+    "The covenant is made public. Deng demands an imperial accounting; A-Shan records the names of the harmed. Whether the court answers remains uncertain."
+  ]
 ];
