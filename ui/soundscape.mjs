@@ -49,6 +49,14 @@ export const palette=Object.freeze({
 });
 export function techniqueCue(b,visual){
  if(['dash','teleport','phase','smoke','swap_toss','turn_only'].includes(b.mechanic)||String(b.tile).startsWith('innate:'))return null;
+ // Player technique IDs are inherited from Shogun Showdown; their audio is wuxia-specific.
+ if(b.side!=='enemy'){
+  if(['arrow','lightning','blazing_suisei','earth_impale','grappling_hook'].includes(b.tile))return 'swordQi';
+  if(['crossbow','shuriken','kunai','mon','meteor_hammer','chakram'].includes(b.tile))return 'swordFlight';
+  if(b.tile==='tetsubo')return 'swordQi';
+  if(['twin_tessen','dragon_punch','scar_strike','ki_push','tanegashima','sai','bo'].includes(b.tile))return 'qi';
+  if(b.tile==='nagiboku')return 'slash';
+ }
  if(b.tile==='lightning'||['blazing_suisei','earth_impale'].includes(b.tile))return 'swordQi';
  if(['meteor_hammer','chakram'].includes(b.tile)||b.mechanic==='meteor')return 'swordFlight';
  if(['swirl','twin_tessen'].includes(b.tile))return 'twin';
