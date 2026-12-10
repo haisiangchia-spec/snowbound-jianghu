@@ -12,7 +12,7 @@ import {config} from '../ui/campaign-config.mjs';
 import {newStory} from '../ui/story.mjs';
 import {instantiateTile} from '../engine/tiles.mjs';
 import {encodeSave,SAVE_KEY} from '../ui/save.mjs';
-import {choreographyPlan} from '../ui/battle-choreography.mjs';
+import {exchangeStyle,choreographyPlan} from '../ui/battle-choreography.mjs';
 import {techniqueName} from '../ui/reskin.mjs';
 const cases=[
  {name:'dash',tiles:['dash'],target:4,fx:null,moving:'player'},
@@ -28,7 +28,7 @@ const cases=[
  {name:'pull',tiles:['grappling_hook'],target:4,fx:'chain',moving:'enemy'},
  {name:'qi',tiles:['ki_push'],target:3,fx:'qi',moving:'enemy'},
  {name:'combo',tiles:['arrow','grappling_hook'],target:4,fx:'chain',moving:'enemy'},
- {name:'flying-sword',hero:'chain_master',tiles:['meteor_hammer'],target:3,fx:'flying-sword',pose:'attack'},
+ {name:'flying-sword',hero:'chain_master',tiles:['meteor_hammer'],target:3,fx:'flying-sword',pose:'ready'},
  {name:'sword-qi',tiles:['lightning'],target:4,fx:'heaven-gate'},
  {name:'dragon-power',hero:'jujitsuka',tiles:['dragon_punch'],target:1,fx:'qi',moving:'enemy',pose:'attack'},
  {name:'spear-pose',hero:'ronin',tiles:['spear'],target:2,fx:'spear-thrust',pose:'attack',coverage:[1,2],damageCells:[2]},
@@ -109,7 +109,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
  assert(result.frames.at(-1).ms<1800,'animation exceeded responsiveness budget');
  const has=(f,k)=>f.effects.some(e=>e.type.split(' ').includes(k));
  if(test.friendlyFire||test.hitThenWalk){const hits=live.filter(f=>f.effects.some(x=>x.type.includes('choreo-impact')&&x.targetId===e.id));assert(hits.length>2,'missing visible damage on enemy');const end=hits.at(-1),start=hits[0];assert(hits.every(f=>Math.abs(f.enemy[0]-start.enemy[0])<=2),'struck enemy moved while damage feedback remained visible');if(test.hitThenWalk)assert(live.some(f=>f.ms>end.ms&&Math.abs(f.enemy[0]-end.enemy[0])>2),'enemy did not move after damage');else assert(hits.some(f=>f.effects.some(x=>x.type.includes('choreo-impact')&&x.targetId===e.id&&x.cell===2&&x.text==='−2')),'friendly fire number missing on swapped square');console.log(JSON.stringify({hitBeforeMove:test.name,viewport,damageStart:start.ms,damageEnd:end.ms}));}
- if(test.swap){const base=result.base,delta=(base.enemy[0]+base.enemy[2]/2)-(base.player[0]+base.player[2]/2);assert(Math.abs(delta)>10);const progress=live.map(f=>({ms:f.ms,p:(f.player[0]-base.player[0])/delta,e:(base.enemy[0]-f.enemy[0])/delta}));assert(progress.some(f=>f.p>.2&&f.p<.8&&f.e>.2&&f.e<.8),'no simultaneous exchange frames');for(const f of progress)assert(Math.abs(f.p-f.e)<.035,'swap actors did not share progress: '+JSON.stringify(f));assert(progress.at(-1).p>.98&&progress.at(-1).e>.98,'swap did not land both actors before render: '+JSON.stringify({delta,last:progress.at(-1),base,final:live.at(-1)}));for(const f of live){for(const [body,plan] of [['player','playerPlan'],['enemy','enemyPlan']]){assert(f[plan]&&base[plan]);for(let i=0;i<2;i++)assert(Math.abs((f[body][i]-base[body][i])-(f[plan][i]-base[plan][i]))<=1,'swap planning drift');}for(const k of ['playerSprite','enemySprite'])if(f[k]&&base[k])assert(f[k][1]+f[k][3]<=base[k][1]+base[k][3]+2,'swap sprite dipped below initial footing');}console.log(JSON.stringify({swapTest:test.name,viewport,maxProgressDrift:Math.max(...progress.map(f=>Math.abs(f.p-f.e))),midpointFrames:progress.filter(f=>f.p>.2&&f.p<.8).length}));}
+ if(test.swap){assert(rise<3,'grounded exchange lifted player off ground');assert(!poses.includes('air'),'grounded exchange used airborne pose');assert(live.some(f=>has(f,test.name==='mirror-swap'?'exchange-qi':'exchange-ground')),'missing contextual exchange cue');const base=result.base,delta=(base.enemy[0]+base.enemy[2]/2)-(base.player[0]+base.player[2]/2);assert(Math.abs(delta)>10);const progress=live.map(f=>({ms:f.ms,p:(f.player[0]-base.player[0])/delta,e:(base.enemy[0]-f.enemy[0])/delta}));assert(progress.some(f=>f.p>.2&&f.p<.8&&f.e>.2&&f.e<.8),'no simultaneous exchange frames');for(const f of progress)assert(Math.abs(f.p-f.e)<.035,'swap actors did not share progress: '+JSON.stringify(f));assert(progress.at(-1).p>.98&&progress.at(-1).e>.98,'swap did not land both actors before render: '+JSON.stringify({delta,last:progress.at(-1),base,final:live.at(-1)}));for(const f of live){for(const [body,plan] of [['player','playerPlan'],['enemy','enemyPlan']]){assert(f[plan]&&base[plan]);for(let i=0;i<2;i++)assert(Math.abs((f[body][i]-base[body][i])-(f[plan][i]-base[plan][i]))<=1,'swap planning drift');}for(const k of ['playerSprite','enemySprite'])if(f[k]&&base[k])assert(f[k][1]+f[k][3]<=base[k][1]+base[k][3]+2,'swap sprite dipped below initial footing');}console.log(JSON.stringify({swapTest:test.name,viewport,maxProgressDrift:Math.max(...progress.map(f=>Math.abs(f.p-f.e))),midpointFrames:progress.filter(f=>f.p>.2&&f.p<.8).length}));}
  if(test.coverage){const area=[...new Set(live.flatMap(f=>f.effects.filter(e=>e.type.includes('event-technique-area')).map(e=>e.cell)))].sort((a,b)=>a-b);const damage=[...new Set(live.flatMap(f=>f.effects.filter(e=>e.type.includes('choreo-impact')).map(e=>e.cell)))].sort((a,b)=>a-b);assert.deepEqual(area,test.coverage,'incorrect technique footprint');assert.deepEqual(damage,test.damageCells,'damage label on wrong square');const active=live.filter(f=>has(f,'event-technique-area'));assert(active.at(-1).ms-active[0].ms>=250,'coverage too brief');assert(active.filter(f=>f.bubbles.length).length/active.length>=.8,'callout did not persist through effect');if(damage.length){const hits=live.filter(f=>has(f,'choreo-impact'));assert(hits.at(-1).ms-hits[0].ms>=250,'damage feedback too brief');assert(hits.filter(f=>has(f,'event-technique-area')&&f.bubbles.length).length/hits.length>=.8,'damage, footprint and dialogue not synchronized');}console.log(JSON.stringify({coverageTest:test.name,viewport,area,damage,visibleMs:active.at(-1).ms-active[0].ms}));}
  if(test.name==='dash'){assert(live.some(f=>has(f,'choreo-afterimage')),'missing lightness afterimage');assert(rise>12,'qinggong must leave the ground');assert(Math.abs(live.at(-1).moving[1]-result.base.moving[1])<3,'qinggong must land before render');}
  if(['sword-qi','dragon-power'].includes(test.name)){const prep=live.find(f=>has(f,'choreo-powerup'));const release=live.find(f=>has(f,test.name==='sword-qi'?'choreo-heaven-gate':'choreo-qi'));assert(prep&&release&&prep.ms<release.ms,'major technique needs visible preparation before release');}
@@ -137,3 +137,11 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])for(const
 }
 }finally{await browser.close();}
 assert.equal(failures,0,'browser animation scenarios failed');
+
+assert.equal(exchangeStyle('ronin','smoke_bomb','smoke'),'grounded');
+assert.equal(exchangeStyle('ronin','back_smoke_bomb','smoke'),'grounded');
+assert.equal(exchangeStyle('wanderer','innate:wanderer'),'grounded');
+assert.equal(exchangeStyle('shadow','mirror','teleport'),'transposition');
+assert.equal(exchangeStyle('shadow','innate:shadow'),'qinggong');
+assert.equal(exchangeStyle('jujitsuka','swap_toss','swap_toss'),'throw');
+assert.equal(exchangeStyle('chain_master','innate:chain_master'),'transposition');
