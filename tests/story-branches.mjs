@@ -119,3 +119,17 @@ assert.equal(enemyTechnique({hero:'shadow',day:2},{kind:'ashigaru_archer',side:'
 assert.equal(enemyTechnique({hero:'wanderer',day:1},{kind:'ashigaru_archer',side:'enemy'},arrow).visual,null);
 assert.equal(enemyTechnique({hero:'wanderer',day:7},{kind:'shogun',boss:true,side:'enemy'},arrow).visual,'silk');
 console.log(JSON.stringify({techniqueChecks,status:'pass'}));
+
+// Narrative artwork must follow identity rather than the underlying boss template.
+const {narrativeSpriteProfile,narrativeSpriteSource}=await import('../ui/narrative-art.mjs');
+const bossArt={kind:'shogun',boss:true,side:'enemy',phase:1};
+assert.equal(narrativeSpriteProfile({hero:'wanderer',day:1},bossArt).key,'chen');
+assert.equal(narrativeSpriteProfile({hero:'wanderer',day:7},bossArt).key,'han');
+assert.equal(narrativeSpriteProfile({hero:'ronin',day:7},bossArt).key,'shu');
+assert.equal(narrativeSpriteProfile({hero:'shadow',day:7},bossArt).key,'qingfeng');
+assert.equal(narrativeSpriteProfile({hero:'jujitsuka',day:7},bossArt).key,'xuansu-host');
+assert.equal(narrativeSpriteProfile({hero:'chain_master',day:7},bossArt).key,'wang');
+assert.notEqual(narrativeSpriteSource({hero:'wanderer',day:1},bossArt),narrativeSpriteSource({hero:'wanderer',day:7},bossArt));
+let artChecks=0;
+for(const hero of order)for(let day=1;day<=7;day++)for(const kind of enemyKinds){const src=narrativeSpriteSource({hero,day},{kind,side:'enemy'});assert(src?.startsWith('data:image/svg+xml'));assert(decodeURIComponent(src).includes('viewBox="0 0 200 172"'));artChecks++;}
+console.log(JSON.stringify({artChecks,status:'pass'}));
