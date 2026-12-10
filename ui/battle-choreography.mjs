@@ -14,6 +14,14 @@ import {spriteSource} from './wuxia-art.mjs';
 const sceneEvents=new Set(['status','shield_gain','spawn','wave_spawn','death','revive','boss_phase','rise','frozen_skip','hazard_hit','hazard_heal']);
 const movement=new Set(['move','displace','swap','relocate']);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+// Exchange staging follows the executed technique, not a universal vault.
+export function exchangeStyle(hero,tile,mechanic){
+ if(tile==='mirror'||mechanic==='teleport'||hero==='chain_master'&&(!tile||tile.startsWith('innate:')||mechanic==='signature'))return 'transposition';
+ if(tile==='swap_toss'||mechanic==='swap_toss'||hero==='jujitsuka'&&(!tile||tile.startsWith('innate:')||mechanic==='signature'))return 'throw';
+ if(hero==='ronin'||tile==='smoke_bomb'||tile==='back_smoke_bomb'||hero==='wanderer')return 'grounded';
+ if(hero==='shadow')return 'qinggong';
+ return 'grounded';
+}
 export function choreographyPlan(before,events,after){
  const positions=new Map(before.map(a=>[a.id,a.position])),beats=[],finalActors=new Map((after??[]).map(a=>[a.id,a]));
  let active=null;
@@ -99,7 +107,33 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
  if(light){poseWindow(b.id,'air',at,duration,Math.sign(b.to-b.from));const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';const echo=sprite.cloneNode(true),air=poseSource(identities.get(b.id),'air')??options.enemyPose?.(actorData.get(b.id),'air');if(air&&echo.tagName==='IMG'){echo.src=air;echo.classList.toggle('left',b.to<b.from);}el.append(echo);animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
  function turnMotion(b,at){const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),indicator=actor?.querySelector('.facing-indicator');if(!sprite)return 0;const duration=Math.max(85,120*scale);onCue?.('turn',at);const old=b.from<0?-1:1,next=b.to<0?-1:1;const animation=sprite.animate([{transform:'scaleX('+old+')'},{transform:'scaleX(0.08)',offset:.48},{transform:'scaleX(-0.08)',offset:.52},{transform:'scaleX('+next+')'}],{delay:at,duration,fill:'none',easing:'linear'});setTimeout(()=>{if(!actor.isConnected)return;sprite.classList.toggle('left',next<0);if(indicator){indicator.textContent=next<0?'◀':'▶';indicator.title=indicator.getAttribute('aria-label')==='Facing left'&&next<0?'Facing left':next<0?'Facing left':'Facing right';indicator.setAttribute('aria-label',indicator.title);}},Math.ceil(at+duration*.5));return duration;}
- function exchangeMotion(pair,at,initiator){const [a,b]=pair.moves;const upper=b.id===initiator?b:a,lower=upper===a?b:a;const duration=Math.max(220,Math.min(340,160+Math.abs(a.to-a.from)*50))*scale;const sprite=actors.get(upper.id)?.querySelector('.sprite');const lift=Math.max(48,(sprite?.getBoundingClientRect().height??70)*.95);onCue?.('swap',at);onCue?.('land',at+duration);move(upper,at,false,lift,duration);move(lower,at,false,0,duration);poseWindow(upper.id,'air',at,duration,Math.sign(upper.to-upper.from));return duration;}
+ function exchangeMotion(pair,at,initiator,technique={}){
+  const [a,b]=pair.moves;
+  const lead=b.id===initiator?b:a,other=lead===a?b:a;
+  const hero=identities.get(initiator);
+  const style=exchangeStyle(hero,technique.tile,technique.mechanic);
+  const duration=Math.max(220,Math.min(340,160+Math.abs(a.to-a.from)*50))*scale;
+  const upper=style==='throw'?other:lead,lower=upper===a?b:a;
+  const sprite=actors.get(upper.id)?.querySelector('.sprite');
+  const lift=style==='qinggong'?Math.max(48,(sprite?.getBoundingClientRect().height??70)*.95):style==='throw'?Math.max(25,(sprite?.getBoundingClientRect().height??70)*.45):0;
+  onCue?.('swap',at);
+  if(lift)onCue?.('land',at+duration);
+  move(upper,at,false,lift,duration);move(lower,at,false,0,duration);
+  if(style==='qinggong')poseWindow(upper.id,'air',at,duration,Math.sign(upper.to-upper.from));
+  else if(style==='throw')poseWindow(initiator,'attack',at,duration);
+  else if(style==='grounded')poseWindow(initiator,'ready',at,duration,Math.sign(lead.to-lead.from));
+  // A narrow depth cue resolves silhouette overlap without moving either combatant off the ground.
+  if(style==='grounded'||style==='transposition'){
+   for(const m of [a,b]){
+    const img=actors.get(m.id)?.querySelector('.sprite:not(.choreo-pose)');
+    img?.animate([{opacity:1},{opacity:style==='transposition'?.12:m.id===initiator?1:.36,offset:.5},{opacity:1}],{delay:at,duration,fill:'none',easing:'linear'});
+   }
+   const {el}=mark('choreo-exchange '+(style==='transposition'?'exchange-qi':'exchange-ground'),(center(a.from)+center(a.to))/2,ground-24,at,duration);
+   el.innerHTML=style==='transposition'?'<svg viewBox="0 0 80 44"><path d="M6 22Q40 -7 74 22Q40 51 6 22M40 3V41" stroke="#82958e" stroke-width="2" fill="none" stroke-dasharray="5 3"/></svg>':'<svg viewBox="0 0 80 44"><path d="M3 30Q38 12 77 30M11 36Q39 22 70 36" stroke="#777" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+   animate(el,[{opacity:0,transform:'translate(-50%,-50%) scale(.7)'},{opacity:.85,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.15)'}],at,duration);
+  }
+  return duration;
+ }
  function impact(h,at){if(!Number.isInteger(h.position)||!box[h.position])return;hitUntil.set(h.target,Math.max(hitUntil.get(h.target)??0,at+420));handled.add(h.event);const x=center(h.position),y=ground-55;const {el}=mark('choreo-impact',x,y,at,420,h.type==='block'?'BLOCK':'−'+h.amount);if(h.target==='player')el.classList.add('choreo-hurt');animate(el,[{opacity:0,transform:'translate(-50%,0) scale(.8)'},{opacity:1,transform:'translate(-50%,-7px) scale(1.1)'},{opacity:1,transform:'translate(-50%,-16px)'},{opacity:0,transform:'translate(-50%,-30px)'}],at,420);el.dataset.cell=String(h.position);el.dataset.targetId=h.target;const target=actors.get(h.target)?.querySelector('.sprite');if(h.type==='damage'&&h.amount>0){const ring=mark('choreo-event event-damage-ring'+(h.target==='player'?' event-damage-hurt':''),x,ground-26,at,420);ring.el.dataset.cell=String(h.position);animate(ring.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.25)'},{opacity:1,transform:'translate(-50%,-50%) scale(.75)',offset:.18},{opacity:.7,transform:'translate(-50%,-50%) scale(1.1)',offset:.55},{opacity:0,transform:'translate(-50%,-50%) scale(1.65)'}],at,420);}target?.animate([{filter:'brightness(2) contrast(1.8)'},{filter:'none'}],{delay:at,duration:120,fill:'none'});if(h.type==='block'){const shield=mark('choreo-event event-shield-break',x,ground-26,at,160*scale);animate(shield.el,[{opacity:0,transform:'translate(-50%,-50%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.5)'}],at,Math.max(100,180*scale));}onImpact?.(h.event,at);}
  function scene(cue,at){
   const e=cue.event,kind=e.type,id=cue.id,actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),next=nextActors.get(id);
@@ -259,13 +293,13 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
   }
   if(beat.type==='scene'){const d=scene(beat,clock);latestImpact=Math.max(latestImpact,clock);clock+=d;continue;}
   if(beat.type==='impact'){impact(beat.hit,clock);latestImpact=Math.max(latestImpact,clock);clock+=70*scale;continue;}
-  const light=['dash','phase','teleport','smoke'].includes(beat.mechanic)||beat.tile==='innate:shadow';
+  const light=['dash','phase'].includes(beat.mechanic)&&identities.get(beat.id)!=='ronin'||beat.tile==='innate:shadow';
   clock=Math.max(clock,hitUntil.get(beat.id)??0);
   clock+=prepare(beat,clock);
   const travel=['chain','projectile','qi','spear'].includes(attackVisual(beat));
   const contact=clock+(travel?160:80)*scale;
   let t=light||beat.mechanic==='charge'?clock+40*scale:contact;
-  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];if(m.type==='turn'){t=Math.max(t,hitUntil.get(m.id)??0);t+=turnMotion(m,t);continue;}if(m.type==='exchange'){t=Math.max(t,...m.moves.map(p=>hitUntil.get(p.id)??0));t+=exchangeMotion(m,t,beat.id);continue;}t=Math.max(t,hitUntil.get(m.id)??0);const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};const other=beat.moves[j+1];if(other&&m.from===other.to&&m.to===other.from&&m.id!==other.id&&(m.kind==='swap'||other.kind==='swap')){t+=Math.max(move(m,t,false,42),move(other,t,false,0));j++;}else t+=move(m,t,leap);}
+  for(let j=0;j<beat.moves.length;j++){let m=beat.moves[j];if(m.type==='turn'){t=Math.max(t,hitUntil.get(m.id)??0);t+=turnMotion(m,t);continue;}if(m.type==='exchange'){t=Math.max(t,...m.moves.map(p=>hitUntil.get(p.id)??0));t+=exchangeMotion(m,t,beat.id,beat);continue;}t=Math.max(t,hitUntil.get(m.id)??0);const leap=light&&m.id===beat.id&&m.kind!=='displace';if(leap)while(beat.moves[j+1]?.id===m.id&&beat.moves[j+1]?.kind==='move'&&beat.moves[j+1]?.from===m.to)m={...m,to:beat.moves[++j].to};const other=beat.moves[j+1];if(other&&m.from===other.to&&m.to===other.from&&m.id!==other.id&&(m.kind==='swap'||other.kind==='swap')){t+=exchangeMotion({moves:[m,other]},t,beat.id,beat);j++;}else t+=move(m,t,leap);}
   const hitStart=beat.mechanic==='charge'||beat.moves.some(m=>m.type==='exchange'||m.type==='turn')?Math.max(t,contact):contact,lastHit=hitStart+Math.max(0,beat.hits.length-1)*35*scale;
   effect(beat,clock,Math.max(0,t-contact),hitStart,lastHit);
   latestImpact=Math.max(latestImpact,lastHit);
