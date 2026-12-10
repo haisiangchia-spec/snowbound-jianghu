@@ -127,7 +127,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
   }
   if(kind==='spawn'||kind==='wave_spawn'){
    onCue?.('spawn',at);flash('event-summon');
-   const data=next??{kind:e.kind,side:'enemy'},src=spriteSource(data);
+   const data=next??{kind:e.kind,side:'enemy'},src=options.spriteSource?.(data)??spriteSource(data);
    if(src){const foot=Number.isFinite(floorTop(cue.position))?floorTop(cue.position)-footGap:ground;const {el}=mark('choreo-emergence',x,foot,at,duration);el.dataset.actorId=id;el.dataset.cell=String(cue.position);el.style.width=Math.min(box[cue.position].width,templateSprite?.offsetWidth??70)+'px';el.style.height=(templateSprite?.offsetHeight??(rect.width<600?65:86))+'px';const img=document.createElement('img');img.src=src;img.className='sprite'+(data.facing<0?' left':'');el.append(img);animate(el,[{opacity:0,transform:'translate(-50%,-100%)'},{opacity:1,transform:'translate(-50%,-100%)'}],at+40*scale,duration);}
    return 45*scale;
   }
