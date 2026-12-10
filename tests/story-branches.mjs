@@ -102,3 +102,20 @@ for(const hero of order)for(let day=1;day<=7;day++)for(const region of regionIds
  identityChecks++;
 }
 console.log(JSON.stringify({identityChecks,status:'pass'}));
+
+// Contextual technique labels must not mutate the engine intent.
+const {enemyTechnique}=await import('../ui/enemy-techniques.mjs');
+let techniqueChecks=0;
+for(const hero of order)for(let day=1;day<=7;day++)for(const region of regionIds)for(const kind of ['ashigaru_archer','yumi_sniper','yari_master','grappler','shogun']){
+ const run={hero,day,region,boss:kind==='shogun'?'shogun':null};
+ const a={kind,side:'enemy',boss:kind==='shogun'};
+ for(const x of [{type:'attack',ability:'arrow',target:'nearest_front',mechanic:'damage',damage:1},{type:'attack',target:'both_1',mechanic:'damage',damage:2},{type:'attack',ability:'hook',mechanic:'pull',target:'nearest_front',damage:1}]){
+  const before=JSON.stringify(x), art=enemyTechnique(run,a,x);
+  assert(art?.en&&art?.zh);assert.equal(JSON.stringify(x),before);techniqueChecks++;
+ }
+}
+const arrow={type:'attack',ability:'arrow',target:'nearest_front',mechanic:'damage',damage:1};
+assert.equal(enemyTechnique({hero:'shadow',day:2},{kind:'ashigaru_archer',side:'enemy'},arrow).visual,'flying-sword');
+assert.equal(enemyTechnique({hero:'wanderer',day:1},{kind:'ashigaru_archer',side:'enemy'},arrow).visual,null);
+assert.equal(enemyTechnique({hero:'wanderer',day:7},{kind:'shogun',boss:true,side:'enemy'},arrow).visual,'silk');
+console.log(JSON.stringify({techniqueChecks,status:'pass'}));
