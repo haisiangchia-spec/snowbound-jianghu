@@ -170,3 +170,13 @@ let interleaved=newStory();const clear=(h,d)=>{const prev=interleaved;interleave
 clear('wanderer',1);clear('wanderer',2);const beforeArmour=clear('wanderer',3);assert(newlyAvailable(beforeArmour,interleaved).some(x=>x.hero==='ronin'&&x.day===1));assert.equal(correspondence(beforeArmour,'ronin',1),null);assert.equal(correspondence(interleaved,'ronin',1).from,'Xu Fengnian');
 const original=briefing(interleaved,'ronin',1);clear('ronin',1);for(let day=4;day<=7;day++)clear('wanderer',day);interleaved=chooseStory(interleaved,'wanderer',0);assert.equal(briefing(interleaved,'ronin',1).incoming,original.incoming);assert.equal(briefing(interleaved,'ronin',1).replay,true);assert.equal(knowledgeBefore(interleaved,'ronin',1).choices.wanderer,undefined);
 console.log(JSON.stringify({chronologicalReplay:'pass',correspondenceGate:'pass',unlockNotification:'pass'}));
+
+// Journal entries must never disclose future campaign discoveries.
+const {primer,profiles,visibleProfiles,journalChronicle,journalLocations}=await import('../ui/journal.mjs');
+assert.equal(profiles.length,30);assert.equal(new Set(profiles.map(p=>p.id)).size,30);
+assert.equal(primer.length,4);assert(visibleProfiles(newStory()).every(p=>p.notes.length===0));
+assert(!visibleProfiles(newStory()).some(p=>p.id==='bai-yu'));
+assert.equal(journalChronicle(newStory()).length,0);assert.equal(journalLocations(newStory()).length,0);
+assert.deepEqual(journalChronicle(interleaved).map(p=>p.hero),interleaved.records.map(p=>p.hero));
+for(const p of visibleProfiles(interleaved))for(const note of p.notes){const source=profiles.find(v=>v.id===p.id).notes.find(x=>x[2]===note);assert(clearedTrials(interleaved,source[0])>=source[1]);}
+console.log(JSON.stringify({journalProfiles:profiles.length,spoilerGate:'pass',chronicle:'pass'}));
