@@ -141,6 +141,9 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
  }
  function prepare(b,at){
   const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite');if(!sprite)return 0;
+  const enemyArt=b.side==='enemy'?options.enemyTechnique?.(actorData.get(b.id),b):null;
+  const enemyCultivation=b.side==='enemy'&&b.boss&&['silk','gu','talisman','qi-binding','sword-qi','palm'].includes(enemyArt?.visual);
+  if(enemyCultivation){poseWindow(b.id,'front',at,Math.max(35,40*scale));return 0;}
   const major=b.tile==='lightning'||b.tile==='dragon_punch';
   if(!major)return 0;
   const length=150*scale,x=center(b.position),y=ground-22;onCue?.(b.tile==='lightning'?'cultivateSword':'cultivate',at);
