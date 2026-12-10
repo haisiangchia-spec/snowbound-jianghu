@@ -1,53 +1,329 @@
-// Original alternate-continuity story. Mechanical IDs remain unchanged.
+// Original post-television continuation; mechanical IDs remain unchanged.
 export const order=['wanderer','ronin','shadow','jujitsuka','chain_master'];
 export const chapters=[
-{title:'The Inheritance of Blood',handover:'Xu Fengnian passes the prisoner inquiry to Qingniao. Shen Liang offers his knowledge of the old transport routes, whatever the ledger’s custody.',choice:'Who receives the imperial ledger?',options:['Qingniao','Northern Liang intelligence','Public disclosure'],effects:['Qingniao receives the full prisoner list.','Qingniao receives a verified report with identities withheld.','The public disclosure scatters the prisoners; Qingniao follows an escaped courier.'],trials:[
-['The Assassin’s Token','An assassin carries Wu Su’s emblem, taken from her old correspondence. Han Diaosi is dead, but someone is still pursuing her investigation. Jiang Ni sends a list of missing Western Chu survivors and a rubbing of a courier’s seal. She will trace the families herself; Xu Fengnian must follow the courier.','The dispatch links the assassins to a surviving imperial clerk collecting Wu Su’s records. The stolen emblem was intended to draw her son into an ambush. One name matches Jiang Ni’s list: a veteran who once guarded her family. Beside it is a peculiar mark resembling an open gate; the dispatch calls its recipients a safeguard against another war.','Assassin Commander'],
-['The White Lotus Shipment','Jiang Ni’s contacts identify the seal on a covert medicine shipment. Intercept the next delivery; she will move the endangered families to safety.','Northern Liang’s physicians secure the White Lotus medicine. Its jars carry batch numbers beneath the open-gate mark, but no hospital is named. Jiang Ni learns that the missing supposedly volunteered.','Imperial Quartermaster'],
-['A Debt of Years','The shipping manifests identify a network of trading houses. Trace their accounts.','Payments date back to the conquest of Western Chu. The same accounts fund imperial agents and former Northern Liang officers. Their payments are labelled frontier pacification. Jiang Ni refuses Xu Fengnian’s offer to conceal the names of Chu collaborators: her country deserves the truth too.','Intelligence Cell Master'],
-['Mother’s Handwriting','Jiang Ni recognises a route used by exiled Chu couriers. It leads to a sealed repository of intercepted correspondence.','Wu Su’s letters describe sheltering refugees of rival kingdoms while investigating missing martial artists. She sketched the same open-gate mark beside a warning: power gathered to prevent war can itself become a weapon. Jiang Ni reads the letter twice.','Keeper of the Sealed Records'],
-['The Empty Meridians','Physicians report a settlement losing its cultivation. Find the source.','The local extraction formation is disabled. Records establish that Liyang citizens are victims too. Jiang Ni arranges shelter for the Liyang survivors alongside her own people. Xu Fengnian sees that neither of them can honour the dead by choosing new victims.','Extraction Commander'],
-['A Father’s Silence','A surviving Chu quartermaster, Shen Liang, identifies an officer holding missing Northern Liang intelligence reports. He once carried Wu Su’s letters and has lived under an assumed name since.','The recovered withdrawal order bears Xu Xiao’s authority. He withdrew his agents to keep his sons out of the court’s reach, leaving their informants unprotected. Jiang Ni arranges safe passage for Shen Liang. He offers to help identify the missing through their old military records.','Former Lieutenant of Han Diaosi'],
-['The Imperial Ledger','Han Diaosi’s surviving archivist is destroying the original records. Xu Xiao warns of retaliation. Jiang Ni offers her own couriers to carry the evidence but refuses to decide its custody for Xu Fengnian.','The archive guardian falls. The ledger bears Zhao Huangchao’s authorisation: the imperial clan must never again depend on a general it cannot command. Xu Xiao admits concealing Wu Su’s work to protect his sons. Xu Fengnian promises Jiang Ni that her families will receive verified answers, whatever he decides about the ledger. He asks Qingniao to pursue the prisoners, but does not order her.','Han Diaosi’s Successor','Imperial Guardian Formation']]},
-{title:'The Last Deathsworn',handover:'Qingniao brings the marked manuscript and medical register to Nangong Pushe. The latter recognises her mother’s handwriting beneath later alterations.',choice:'What happens to Bai Yu?',options:['Independent escape','Northern Liang protection','Sabotage the auxiliary facility'],effects:['Bai Yu later testifies in person.','Bai Yu sends written testimony from protection.','Bai Yu leaves research notes; her whereabouts remain uncertain.'],trials:[
-['A Name Among the Dead','Xu Fengnian offers Qingniao leave from her duties. Among the prisoner leads she recognises the training mark of Bai Yu, a former deathsworn companion she believed dead. Find the courier.','The courier confirms that prisoners travel under false identities. Shen Liang matches several transport numbers to missing Chu veterans. Qingniao remembers her childhood promise with Bai Yu: one day they would write their own names on a door, not a death roll.','Transport Captain'],
-['Willing Prisoners','The courier identifies a transport station. Recover its recruitment contracts.','Some volunteered for power and freedom. The contracts promise release after a fixed term but allow the researchers to extend it indefinitely. Qingniao knows that kind of promise.','Prison Station Overseer'],
-['Broken Meridians','Escaped subjects describe uncontrollable qi. Liberate the facility treating them.','The physician confirms the experiments damage qi regulation. A patient asks permission before drinking water. Qingniao places the cup within reach and waits for the patient to take it.','Facility Guardian'],
-['The Friend Who Lived','The records identify Bai Yu’s handler. Find Qingniao’s former companion.','Bai Yu is alive. She admits recruiting other deathsworn for the promised freedom and expects Qingniao to draw her spear. Qingniao lowers it: “Help me find them.”','Bai Yu’s Handler'],
-['The Bitter Medicine','Bai Yu identifies a facility dependent on White Lotus medicine.','The prisoners are freed. The White Lotus jars match Xu Fengnian’s batch numbers: the medicine keeps subjects alive through repeated extraction. Bai Yu carries a dose to a survivor who refuses to forgive her. Qingniao stays beside her without asking the survivor to change their mind.','Cultivation Extraction Master'],
-['The Borrowed Art','Researchers are transferring their records. Intercept them.','The captured documents link extraction to altered martial scriptures. Each batch is assigned a quota regardless of the subjects’ health. Bai Yu asks whether Qingniao will return to the young lord. Qingniao says the decision will be hers.','Regional Research Commander'],
-['Freedom’s Price','The chief researcher activates the remaining deathsworn formation. Free the survivors.','The manifestation disperses and the main deathsworn facility falls. Its captives are free, although Bai Yu knows of an auxiliary site still operating. Bai Yu asks whether Xu Fengnian ordered the rescue. “No. I came for you.” Qingniao saves a manuscript marked with the open gate and a physician’s register of its subjects. Bai Yu’s future is hers to choose.','Chief Deathsworn Researcher','Experimental Qi Manifestation']]},
-{title:'The Stolen Scripture',handover:'Nangong sends Xu Longxiang a warning, a copy of the formation diagram and the vessel identification records. She asks him to find what the diagram cannot explain: where the stolen fortune goes.',choice:'What happens to the master scripture?',options:['Destroy it','Preserve it','Cleanse and return it'],effects:['Deng Tai’e receives the copied diagrams.','Deng Tai’e can examine the original manuscript.','The original sect supplies testimony and research.'],trials:[
-['Two Versions','Qingniao’s manuscript bears Nangong Pushe’s mother’s corrections. A fellow student of the library, Lin Yue, has adopted the altered art to overcome her failing cultivation. Find an older copy before her next breakthrough.','The older copy exposes deliberate changes. Lin Yue can now defeat Nangong’s old practice form, yet cannot sustain the same strength without returning to the altered scripture.','Manuscript Thief'],
-['False Perfection','A practitioner of the altered art challenges you. Study its effects.','Lin Yue’s new strength is real, but she cannot sustain it without repeatedly using the altered form. Its apparent mastery conceals a dependence she cannot explain. Nangong Pushe sees how easily a convincing result can conceal its price.','Forbidden Arts Practitioner'],
-['The Travelling Manuscript','Distribution marks link several unrelated schools. Trace the distributor.','The distribution numbers match Qingniao’s medical register: each school receives a designated batch of the altered teaching. Lin Yue defends the school that finally treated her as talented; the two students part in anger.','Manuscript Distributor'],
-['Her Mother’s Warning','A collector holds the missing correspondence. Recover it.','Nangong’s mother recognised abnormal circulation and refused to endorse the art. One margin reads: “A teacher who needs a student to suffer for her reputation has learned nothing.” Nangong takes the letter to Lin Yue.','Scripture Collector'],
-['The Perfected Form','The corrupted tradition plans to distribute its advanced scripture.','Distribution is halted. Comparison establishes that the altered art redirects martial fortune. Lin Yue sees the register of those whose fortune paid for her progress. She breaks her practice tablet herself and asks Nangong to help her begin again.','Corrupted Sword Patriarch'],
-['The Empty Vessel','A formation diagram references gifted martial artists. Investigate the connection.','Placed beside the medical register, the diagram explains the batches: the altered art lends its practitioners power while diverting far more fortune from captive donors into living vessels. Lin Yue helps reconstruct its missing strokes rather than relying on the altered art.','Forbidden Tradition Master'],
-['The Forbidden Scripture','The scripture’s keeper argues that a stronger school can protect its disciples from persecution. His price is the continued use of the altered art. Recover the original.','The sword spirit disperses. Nangong copies the formation diagrams and recover the vessel register naming Xu Longxiang. Lin Yue attempts their first practice form and stumbles. Nangong waits rather than demonstrating her superiority. Her mother’s integrity, not borrowed power, is her inheritance.','Master Scripture Guardian','Forbidden Sword Spirit']]},
-{title:'The Dragon Elephant’s Burden',handover:'Xu Longxiang gives Deng Tai’e the broken anchor fragment alongside Nangong’s diagrams and describes how the escaping fortune rose instead of returning to its owners.',choice:'Whom does Xu Longxiang entrust with his future?',options:['Xu Fengnian','Martial teachers','Himself'],effects:['The brothers reconcile in the finale.','His teachers accompany him in the aftermath.','He continues independently.'],trials:[
-['The Unquiet Mountain','Nangong’s warning names Xu Longxiang. His teacher Zhao Xituan asks him to remain at the sanctuary, but the boy fears that his brother will again have to protect him. Help a nearby settlement during a surge of qi.','The rogue formation is broken and Xu Longxiang’s strength stabilises. The disturbance came from outside you. Zhao Xituan tells him that restraint is not the same thing as being ashamed of his strength.','Rogue Qi Master'],
-['The Measuring Hands','The records describe Xu Longxiang’s childhood examinations. Find the researchers.','The researchers’ measurements match a vessel entry in Nangong’s register. Some were taken in childhood without his consent. The records call him an asset rather than a child; he wonders whether his family ever saw him that way.','Suppression Formation Master'],
-['Another Like Me','Another gifted martial artist is imprisoned. Find and rescue them.','A young captive named Xiao He is freed, afraid to touch anyone. His wrist bears one of Qingniao’s transport numbers. Xu Longxiang offers his hand and teaches the breathing exercise Zhao Xituan taught him.','Vessel Hunter Commander'],
-['The Living Anchor','The deathsworn evidence identifies an experimental storage formation.','Xiao He identifies the seals keeping captives alive by matching them to Nangong’s diagram. Xu Longxiang listens before striking. The storage anchor breaks safely, revealing how living vessels regulate and store extracted fortune.','Experimental Anchor Keeper'],
-['The Offered Crown','A handler offers to make Xu Longxiang the strongest martial artist alive.','He refuses the offer of strength greater than his brother’s. He wants to stand beside Xu Fengnian, not become the reason others kneel.','Chief Vessel Handler'],
-['The Door Above','The rescued vessels identify the central laboratory. Free its captives.','The instructions show that the central anchor steadily feeds Heaven’s Gate. Breaking it will interrupt that supply, though the stored fortune may escape upwards in one final surge. Zhao Xituan escorts Xiao He and the other captives out while Xu Longxiang prepares to break the anchor.','Central Formation Architect'],
-['My Strength Is Mine','The central anchor is unstable. Destroy it before it can bind another vessel.','The anchor manifestation disperses. As predicted, the stored fortune rises towards Heaven. The destruction halts the steady supply, but the surge reveals the direction of the surviving connection. Xiao He takes his hand without flinching. Xu Fengnian’s message arrives: “Come home if you wish. I want my brother, not a victory.” Xu Longxiang knows now that his strength belongs to him; so does the choice of where to go.','Central Anchor Master','Unstable Anchor Manifestation']]},
-{title:'The Sword Against Heaven',handover:'Deng Tai’e brings the completed formation pattern to the five protagonists at Tingchao Pavilion.',choice:'Who receives the truth?',options:['The Jianghu sects','The five protagonists','Imperial architects'],effects:['The sects cooperate to safeguard cultivation.','The protagonists maintain a private alliance.','Imperial responsibility is publicly challenged.'],trials:[
-['The Unseen Current','Xu Longxiang brings Deng Tai’e the broken anchor. Wu Su once helped a neglected boy at the Wu family sword tomb; Deng sees that same vulnerability in the young martial artists whose fortune is being taken. His young travelling companion A-Shan wants to know why some swordsmen advance while others never do. Follow the relay.','The relay is severed. Martial fortune is crossing the boundary between realms.','Celestial Relay Keeper'],
-['A Command from Above','A second relay responds to commands without a mortal operator.','The instructions originate beyond the mortal realm. They classify mortal practitioners by their danger to the celestial order. A-Shan asks who decides whether a swordsman is dangerous.','Heavenly Formation Disciple'],
-['The First Diagram','Compare ancient records with Nangong Pushe’s evidence.','The ancient design fits the anchor fragment and Nangong’s copied strokes. Even the open-gate mark is identical. Deng establishes that the formation came from outside the mortal world. He recalls that Wu Su gave him a chance no powerful authority would have granted. He asks A-Shan to compare the diagrams himself rather than accept his master’s reading.','Ancient Altar Guardian'],
-['Heaven’s Messenger','An intermediary demands that Deng abandon his investigation.','An immortal supplied the design. He claims that unrestrained mortal ascension has brought calamity before, and offers A-Shan a sanctioned path to Heaven. Deng leaves the decision to his student.','Immortal Intermediary'],
-['The Emperor’s Promise','A relay holds correspondence between mortal and celestial agents.','The correspondence bears the same authorisation as Xu Fengnian’s ledger. Zhao Huangchao feared another war driven by independent armies and martial masters; Heaven promised him the power to restrain both. A-Shan sees his own name in a proposed register of favoured disciples, beside the names of those who would pay for his talent. He returns the intermediary’s token.','Celestial Emissary'],
-['Two Answers','Wang Xianzhi proposes containing the remaining power himself. Challenge his solution.','The nonlethal challenge establishes that containment would only postpone the danger. Deng asks Wang whether a world protected by one supreme master is truly free.','Wang Xianzhi'],
-['The Guardian of Heaven','Wang Xianzhi tests Deng’s resolve before the guardian manifestation emerges.','The guardian manifestation falls. Deng recovers the final pattern, but all five discoveries are needed to sever the connection. A-Shan asks whether his next form must resemble Deng’s. “If it did, what would I learn from you?”','Wang Xianzhi','Heavenly Gate Immortal']]}
+  {
+    "title": "A Kingdom Between Us",
+    "handover": "Xu entrusts Qingniao with the prisoner inquiry, not an order to return. Ning Emei volunteers to escort her; Shen Liang supplies transport records.",
+    "choice": "Who receives the imperial ledger?",
+    "options": [
+      "Jiang Ni and Western Chu",
+      "Northern Liang intelligence",
+      "Public disclosure"
+    ],
+    "effects": [
+      "Jiang Ni protects the names and shares the prisoner leads with Qingniao.",
+      "Xu Weixiong shares verified leads while withholding vulnerable identities.",
+      "Public disclosure scatters the prisoners; Qingniao follows an escaped courier."
+    ],
+    "trials": [
+      [
+        "The White-Clad General",
+        "Western Chu families vanish. Jiang Ni sends a courier’s seal; Chen Zhibao blocks Xu’s inquiry, fearing another war. Prove that protecting civilians is not a betrayal of Northern Liang.",
+        "Chen acknowledges Xu’s resolve, not his politics. He stands aside after the duel. The dispatch links the missing families to a covert imperial transport network.",
+        "Chen Zhibao"
+      ],
+      [
+        "The Princess of a Fallen Kingdom",
+        "Jiang Ni meets Xu under Cao Changqing’s protection. Cao demands proof that Xu respects her duty to Chu as much as his affection for her.",
+        "Cao yields the passage after a martial challenge. Jiang Ni shares the shipping manifests: “You still owe me interest.” Neither man can choose her future for her.",
+        "Cao Changqing"
+      ],
+      [
+        "The Five Armours of Liyang",
+        "Survivors describe red-armoured figures on the old imperial transport routes. Zhao Kai is dead, but his armour designs have been recovered. Follow the missing civilians.",
+        "The reconstructed armour breaks. White Lotus medicine and prisoner numbers reveal that the constructs depend on living captives. The dispatch bears an unfamiliar open-gate mark.",
+        "Reconstructed Fire Fu Jiang Armour"
+      ],
+      [
+        "A Debt upon the River",
+        "Xuanyuan Qingfeng offers her river network again. Rival retainers threaten her family's shipping routes. Help her protect the passage and recover intercepted correspondence.",
+        "The river passage is secured. Wu Su’s letters warn that power gathered to prevent war can become a weapon. Qingfeng promises continued aid; her family's precarious future remains her private concern.",
+        "River Alliance Challenger"
+      ],
+      [
+        "The Price of Restoration",
+        "The accounts implicate imperial officials, former Northern Liang officers and radical Chu supporters. Jiang Ni refuses to exchange prisoners for weapons. Stop the broker who arranged the bargain.",
+        "The broker’s records expose the extraction sites. Cao backs Jiang Ni’s decision despite the cost to restoration. Xu admits that Northern Liang’s own men are implicated.",
+        "Chu Restoration Broker"
+      ],
+      [
+        "What the Dead Leave Behind",
+        "Hong Xixiang examines an armour seal: its circulation reverses the voluntary transmission of Wang Chonglou’s Great Yellow Court. Find the officer holding Wu Su’s missing reports. Xu Zhihu’s health is failing.",
+        "The withdrawal order bears Xu Xiao’s authority. He admits withdrawing agents to protect his sons. Hong identifies the stolen cultivation as the means of animating the dead, but cannot yet trace its destination.",
+        "Han Diaosi’s Former Lieutenant"
+      ],
+      [
+        "The Red Silk Revenant",
+        "Han Diaosi’s surviving archivist has recovered his remains. Stolen cultivation animates his red silk and fragments of memory. Destroy the revenant and recover the original ledger.",
+        "The corpse falls and its sustaining formation disperses. The ledger bears Zhao Huangchao’s authorisation. Jiang Ni chooses to continue Chu’s restoration; Xu promises answers to the families and asks Qingniao to follow the prisoners.",
+        "Han Diaosi — Red Silk Revenant",
+        "Red Silk Resurrection Formation"
+      ]
+    ]
+  },
+  {
+    "title": "A Heart No Longer Bound",
+    "handover": "Qingniao brings the medical register and Shu Xiu’s distribution records to Nangong. Her decision about Ning Emei does not change the evidence.",
+    "choice": "What future does Qingniao choose?",
+    "options": [
+      "Accept Ning Emei’s courtship",
+      "Let affection grow without commitment",
+      "Walk an independent road"
+    ],
+    "effects": [
+      "Ning Emei and Qingniao choose one another.",
+      "They remain close without promises.",
+      "Ning respects her independent path."
+    ],
+    "trials": [
+      [
+        "Without an Order",
+        "Qingniao follows the missing prisoners by choice. Ning Emei volunteers to accompany her. Shu Xiu joins them, teasing the two reserved warriors.",
+        "The courier confirms prisoners travel under false identities. Ning says he is here by choice, not command. Shu Xiu’s teasing is warmer when directed at him.",
+        "Transport Captain"
+      ],
+      [
+        "The Forgotten Deathsworn",
+        "A transport contract bears Bai Yu’s training mark. Qingniao believed her childhood companion dead. Shu Xiu flirts with Ning while they follow the trail.",
+        "The contracts promise freedom but allow indefinite confinement. Ning learns what deathsworn childhood meant. Qingniao notices his quiet concern; Shu Xiu notices it too.",
+        "Prison Station Overseer"
+      ],
+      [
+        "A Familiar Betrayal",
+        "Shu Xiu claims to have infiltrated the researchers, as she once deceived Zhao Kai. She shares a fragment of her past with Ning. Follow her lead to the treatment facility.",
+        "The physician confirms the experiments damage qi. The White Lotus medicine keeps subjects alive through repeated extraction. Shu Xiu’s information appears reliable, but her source remains unexplained.",
+        "Facility Guardian"
+      ],
+      [
+        "A Soldier’s Promise",
+        "Bai Yu is alive, held by her former handler. Ning refuses an instruction to withdraw while prisoners remain inside. Qingniao asks why he risks his position.",
+        "Bai Yu admits recruiting others for promised freedom. Ning helps free them: “An order tells me where to stand, not whom I must become.” Shu Xiu watches the two grow closer.",
+        "Bai Yu’s Handler"
+      ],
+      [
+        "The Unreturned Letter",
+        "Xu writes warmly of Jiang Ni and thanks Qingniao for her help. Shu Xiu suggests returning to him. Follow Bai Yu’s lead to the medicine depot.",
+        "Qingniao accepts that Xu’s affection is not romantic. Ning stays beside her without asking anything. Bai Yu identifies a shipment linked to forbidden scriptures.",
+        "Cultivation Extraction Master"
+      ],
+      [
+        "The Sorceress’s Bargain",
+        "Bai Yu uncovers Shu Xiu’s signed exchanges: deathsworn recruitment records for forbidden Southern Border cultivation. Intercept the departing research documents.",
+        "The documents establish Shu Xiu’s betrayal. She sought independence and strength before her feelings for Ning developed. His disappointment wounds her; she retreats to the central facility.",
+        "Regional Research Commander"
+      ],
+      [
+        "Freedom at Another’s Expense",
+        "Shu Xiu confronts Qingniao. “You never had to ask for his affection.” Qingniao replies, “I know what it is to want what I cannot have. You bought your freedom with theirs.”",
+        "Shu Xiu survives and reveals the scripture network. Bai Yu and the captives are freed. Ning offers companionship without obligation. Qingniao decides her own future.",
+        "Shu Xiu",
+        "Southern Border Gu Formation"
+      ]
+    ]
+  },
+  {
+    "title": "The Price of Becoming Peerless",
+    "handover": "Nangong sends Xu Longxiang the corrected diagrams and vessel register, asking him to trace where the stolen fortune goes.",
+    "choice": "What happens to the forbidden inheritance?",
+    "options": [
+      "Destroy Dapan’s records",
+      "Preserve them under supervision",
+      "Correct and return them to Qingfeng"
+    ],
+    "effects": [
+      "Deng receives copied diagrams.",
+      "Deng can examine the guarded original.",
+      "Qingfeng supplies corrected diagrams and testimony."
+    ],
+    "trials": [
+      [
+        "The Library of Ten Thousand Forms",
+        "Shu Xiu’s records reveal altered scriptures. Lin Yue studies one to overcome failing cultivation; Nangong recognises her mother’s corrections. Find an older copy.",
+        "The older copy exposes changes. Lin Yue’s breakthrough depends on repeated use of the altered form. Nangong resists the temptation of a similar shortcut.",
+        "Manuscript Thief"
+      ],
+      [
+        "The Sword Tomb’s Accusation",
+        "Wu Liuding suspects Nangong of stealing the Wu family’s techniques. Cuihua questions the accusation. Demonstrate your form and establish the truth.",
+        "Wu Liuding yields after a nonlethal duel. Cuihua identifies alterations that originated outside the Sword Tomb. They agree to share evidence.",
+        "Wu Liuding"
+      ],
+      [
+        "The Mistress of Mount Hui",
+        "Xuanyuan Qingfeng welcomes Nangong. Rival households challenge her authority; her father's sacrifice did not guarantee her family's survival. Trace the distributor.",
+        "Distribution records match the medical register. Qingfeng speaks sincerely of protecting her household. Nangong sympathises with her ambition.",
+        "Manuscript Distributor"
+      ],
+      [
+        "The Perfected Form",
+        "Lin Yue’s cultivation advances remarkably. Reports of Qingfeng defeating challengers seem encouraging. Recover the missing correspondence before another school adopts the altered form.",
+        "The letters reveal Nangong’s mother refused to endorse abnormal circulation. Lin Yue defends the school that finally treated her as gifted.",
+        "Scripture Collector"
+      ],
+      [
+        "A Father’s Warning",
+        "Hong Xixiang’s earlier analysis helps identify stolen cultivation. Recover Jingcheng’s warning about Dapan’s forbidden methods. Qingfeng argues that technique and conduct can be separated.",
+        "Lin Yue sees whose fortune paid for her progress and abandons the altered form. Jingcheng’s warning establishes the danger, but not who controls the current distribution.",
+        "Forbidden Arts Patriarch"
+      ],
+      [
+        "The Gathering at the Snowfield",
+        "Gifted practitioners vanish near Mount Hui. Nangong suspects Dapan’s surviving followers; investigate the estate and recover the formation diagram.",
+        "The defeated elder admits receiving orders through the current household. The diagram shows living vessels store stolen fortune. Nangong confronts Qingfeng privately before involving Xu.",
+        "Dapan’s Surviving Elder"
+      ],
+      [
+        "The Daughter of Two Inheritances",
+        "Qingfeng reveals she reconstructed Dapan’s cultivation to protect her family, unaware at first of its remote victims. Now she refuses to surrender its power. “My father died to give me this house.”",
+        "Nangong defeats Qingfeng and disperses Dapan’s martial imprint. Qingfeng survives; the vessel register names Xu Longxiang. Only now does Xu Fengnian learn of her corruption. Nangong chooses the fate of the records.",
+        "Xuanyuan Qingfeng",
+        "Remnant of Xuanyuan Dapan"
+      ]
+    ]
+  },
+  {
+    "title": "The Four Heavenly Masters",
+    "handover": "Xu Longxiang gives Deng the broken anchor fragment and explains how the escaping fortune rose rather than returning to its owners.",
+    "choice": "Whom does Xu Longxiang entrust with his future?",
+    "options": [
+      "Return to his family",
+      "Help Zhao Xituan reform Longhu",
+      "Choose his own road"
+    ],
+    "effects": [
+      "The brothers reconcile.",
+      "His teachers accompany him.",
+      "He continues independently."
+    ],
+    "trials": [
+      [
+        "The Master’s Mountain",
+        "Nangong’s warning names Xu Longxiang. Zhao Xituan shelters him at Longhu, where his strength reacts to a disturbed formation. Protect the nearby settlement.",
+        "The rogue formation breaks. Zhao Xituan explains that the disturbance came from outside the boy. Restraint is not shame.",
+        "Rogue Qi Master"
+      ],
+      [
+        "The Second Sister",
+        "Xu Weixiong arrives with records of childhood examinations. She is sternly protective; Xu Longxiang wants to decide for himself. Find the researchers.",
+        "The measurements match the vessel register. Xu Weixiong recognises that her brother understands people the records reduce to assets.",
+        "Suppression Formation Master"
+      ],
+      [
+        "The Council of Four",
+        "Zhao Danping favours imperial patronage; Zhao Danxia fears retaliation; Zhao Xiyi seeks ascension; Zhao Xituan refuses experiments on his disciple. An imperial faction attempts to confine the boy.",
+        "The confinement fails. The elders’ disagreement becomes open conflict. Xu Weixiong obtains evidence that a forbidden ancestor restoration project operates within Longhu.",
+        "Longhu Confinement Commander"
+      ],
+      [
+        "The Boy in the Mirror",
+        "Rescue Xiao He, another gifted child. A seemingly helpful young Longhu disciple guides the siblings through the holding compound, displaying strange knowledge of ancient teachings.",
+        "Xiao He is freed. The seals match the vessel diagram. Xu Weixiong suspects something unusual about their guide but cannot establish why.",
+        "Experimental Anchor Keeper"
+      ],
+      [
+        "The Last Crane",
+        "Xu Zhihu is dying. The siblings visit her; Hong Xixiang leaves Wudang to fulfil his promise. Celestial agents offer passage for her spirit in exchange for obedience. Break their obstructing formation.",
+        "Hong refuses the bargain, opens a brief passage and sacrifices his present existence. Xu Zhihu dies to the mortal world. Her siblings grieve; neither death is undone by the coming victory.",
+        "Celestial Passage Keeper"
+      ],
+      [
+        "The Northern Offer",
+        "Tuoba Bodhisattva investigates fortune stolen from Northern Mang. He offers Xu Longxiang protection and instruction if he leaves Northern Liang. Answer his challenge.",
+        "Tuoba acknowledges the boy’s strength after their duel. Xu refuses supremacy at others’ expense. The rescued captives identify the central Longhu anchor.",
+        "Tuoba Bodhisattva"
+      ],
+      [
+        "The Ancestor Within",
+        "The helpful disciple is overtaken by Zhao Xuansu’s reconstructed primordial imprint. The imperial faction tried to restore its ancestor; the imprint consumed its host. It offers Xu power to reverse loss.",
+        "The imprint disperses and its host survives. The anchor breaks; stolen fortune rises to Heaven, exposing the remaining connection. Zhao Xituan leads reform. Xu Weixiong lets her brother choose his road.",
+        "Zhao Xuansu’s Possessed Disciple",
+        "Zhao Xuansu — Primordial Remnant"
+      ]
+    ]
+  },
+  {
+    "title": "One Sword Against Heaven",
+    "handover": "Deng brings the completed formation pattern to the five protagonists at Tingchao Pavilion.",
+    "choice": "Who receives the truth?",
+    "options": [
+      "The Jianghu sects",
+      "The five protagonists",
+      "Public imperial accounting"
+    ],
+    "effects": [
+      "The sects cooperate to safeguard cultivation.",
+      "The allies maintain a private warning network.",
+      "Imperial responsibility is publicly challenged."
+    ],
+    "trials": [
+      [
+        "The Withering Peach Blossom",
+        "Xu Longxiang brings the broken anchor. Deng notices sword intent draining from ancient blades. His young companion A-Shan asks why equally diligent swordsmen advance differently.",
+        "The relay is severed. Martial fortune crosses the boundary between realms. Deng remembers Wu Su’s protection when he was a neglected child.",
+        "Celestial Relay Keeper"
+      ],
+      [
+        "Return to the Sword Tomb",
+        "Zhao Yutai asks Deng to investigate disturbing changes within his ancestral family. He returns reluctantly to the place of his childhood training.",
+        "The elders’ records show dwindling sword intent and an unfamiliar method promising restored supremacy. Wu Su’s sword attendant recalls the cost of treating children as instruments.",
+        "Wu Family Sword Elder"
+      ],
+      [
+        "The Sword Crown",
+        "Wu Liuding fears Deng will interfere with the family’s inheritance. Cuihua recalls Nangong’s evidence and questions the elders’ account. Answer the Sword Crown’s challenge.",
+        "Wu Liuding yields after a nonlethal duel. The recovered diagrams match Nangong’s copies. Cuihua discovers that the family’s proposed restoration depends on the celestial covenant.",
+        "Wu Liuding"
+      ],
+      [
+        "The Thirteenth Sword",
+        "The elders attempt to forge a supreme sword from extracted martial fortune. A celestial intermediary offers A-Shan sanctioned ascension. Deng leaves the decision to him.",
+        "The sword formation’s instructions originate beyond the mortal realm. A-Shan discovers whose cultivation would pay for his advancement and refuses. Cuihua is named as a potential vessel.",
+        "Thirteenth Sword Formation"
+      ],
+      [
+        "A Sword Without a Master",
+        "The elders demand Cuihua’s sacrifice. Wu Liuding struggles between duty and affection. She asks what they might become without their assigned roles. Stop the formation and recover its covenant.",
+        "Wu Liuding stands with Cuihua against the elders. The covenant bears Zhao Huangchao’s authorisation, but Heaven diverted the fortune to itself. The pair leave the Sword Tomb together by choice.",
+        "Celestial Sword Custodian"
+      ],
+      [
+        "Two Supreme Masters",
+        "Wang Xianzhi proposes containing the remaining power himself. Deng questions whether protection by one supreme master is another form of control. Challenge his solution.",
+        "The nonlethal duel establishes containment would only postpone the danger. Wang agrees to help expose the remaining connection.",
+        "Wang Xianzhi"
+      ],
+      [
+        "One Sword Against Heaven",
+        "Wang tests Deng’s resolve before the celestial guardian descends. It claims mortal suffering justifies Heaven’s authority. Deng rejects its right to determine who may ascend.",
+        "The guardian disperses. Deng recovers the final reversal pattern; the five protagonists must combine their evidence to sever the connection permanently. A-Shan prepares to invent a form of his own.",
+        "Wang Xianzhi",
+        "Heavenly Gate Immortal"
+      ]
+    ]
+  }
 ];
 export const finale=[
-['The Five Accounts','At Tingchao Pavilion, Shen Liang matches the ledger’s names to Qingniao’s register. Nangong fits her copied diagrams to Xu Longxiang’s broken anchor; Deng aligns them with the celestial pattern. For the first time, Wu Su’s open-gate mark can be read as a complete formation, including the sequence needed to reverse its flow.'],
-['The Emperor’s Bargain','The covenant reveals the deception. Zhao Huangchao sought an empire where no general or martial master could threaten the throne. The immortals feared the same challenge to their own rule. They promised him command of the extracted fortune, but the formation sent it to Heaven instead. Their peace meant that mortals could never challenge them again.'],
-['The Last Anchors','Jiang Ni’s couriers and Qingniao’s contacts use the ledger and medical register to locate the remaining sites. Nangong identifies the corrupt instructions; Xu Longxiang’s destroyed anchor can no longer store the stolen fortune. The remaining celestial connection cannot draw fresh fortune, but still holds the stolen reserve. The five allies carry the reconstructed reversal sequence to Wang Xianzhi.'],
-['The Severed Gate','Wang Xianzhi holds the escaping fortune steady while the five allies reverse the formation in the recovered sequence. Deng Tai’e releases his swords to sever the exposed celestial link. “Without our restraint, your kingdoms will tear each other apart,” the immortal warns. Xu Fengnian answers, “Perhaps. But your peace leaves us no choice at all.” The connection breaks, and the trapped fortune disperses into the mortal world. Those already harmed must still recover in their own time.'],
-['The Jianghu After Heaven','The kingdoms remain divided. Jiang Ni and Xu Fengnian meet as heirs to opposing obligations, not as people freed from them. Lin Yue practises the unaltered forms; Xiao He takes a teacher’s hand without fear; A-Shan invents a stroke Deng has never seen. The Jianghu belongs to those who walk it.']];
+  [
+    "The Five Accounts",
+    "At Tingchao Pavilion, Xu Weixiong and Shen Liang match the ledger to Qingniao’s register. Nangong aligns her diagrams with Xu Longxiang’s anchor fragment; Deng completes the celestial pattern. Jiang Ni and Cao Changqing mobilise Chu’s couriers."
+  ],
+  [
+    "The Imperial Bargain",
+    "Zhao Huangchao sought to restrain independent armies and martial masters. Heaven promised imperial control, but diverted the stolen fortune to itself. Its peace would deny mortals the right to challenge it."
+  ],
+  [
+    "The Last Anchors",
+    "Chen Zhibao prevents imperial interference without abandoning his rivalry with Xu. Ning Emei escorts survivors alongside Qingniao. Qingfeng lends her river network in atonement; Zhao Xituan dismantles Longhu’s remaining seals. Wu Liuding and Cuihua help free the Sword Tomb’s captives."
+  ],
+  [
+    "The Severed Gate",
+    "Wang Xianzhi holds the escaping fortune steady. The five allies reverse the formation; Deng’s swords sever the celestial connection. They remember Hong Xixiang and Xu Zhihu: power freely surrendered for love, not extracted for control. The harmed must recover in their own time."
+  ],
+  [
+    "Beneath the Same Heaven",
+    "Jiang Ni asks what Xu will do when she restores Chu. “Probably something foolish.” “You always do.” “Will you still charge me for it?” “With interest.” They part as heirs to opposing obligations. A-Shan invents a stroke Deng has never seen. The Jianghu belongs to those who walk it."
+  ]
+];
 export const regionIds=['Bamboo Grove','Whispering Caves','Hibiku Wastelands','Moonlit Port','Spirit Gateway','Forsaken Grounds','Hot Springs','Theatre of Illusions',"Hideyoshi's Keep","Nobunaga's Fortress","Ieyasu's Garden","The Shogun's Castle",'Crimson Shrine'];
 export const regions=[
 ['Northern Liang Outskirts','Mount Wudang','Northern Mang Border','Qingzhou Waterfront','Mount Qingcheng','Western Chu Ruins','Mount Longhu','Wu Family Sword Tomb','Great Snowfield Estate','Liyang Imperial Compound','Northern Mang Royal Court','Imperial Command Headquarters','Sealed Imperial Archive'],
