@@ -4,6 +4,18 @@ import {createMusicPlayer} from './music.mjs';
 const n=(f,d,g,o=0,end=f)=>['noise',f,end,d,g,o];
 const t=(w,f,end,d,g,o=0)=>[w,f,end,d,g,o];
 export const palette=Object.freeze({
+ silkWhip:[n(4200,.075,.12,0,1100),t('sine',1880,720,.12,.045),n(2900,.07,.07,.055,650)],
+ chessQi:[t('triangle',1180,680,.045,.085),t('sine',440,660,.18,.055,.025),t('sine',880,1320,.15,.03,.035)],
+ guCast:[n(1450,.13,.07,0,330),t('triangle',185,148,.17,.055),t('sine',197,151,.16,.035,.025)],
+ talisman:[n(2350,.055,.085,0,900),t('sine',830,815,.25,.065),t('sine',1327,1301,.18,.035)],
+ elementalFire:[n(650,.18,.14,0,2400),t('triangle',180,70,.15,.06)],
+ elementalWater:[n(2100,.18,.09,0,430),t('sine',290,115,.17,.07)],
+ armourStrike:[n(1200,.075,.12),t('triangle',270,95,.17,.13),t('sine',990,810,.12,.045)],
+ palmForce:[t('sine',145,52,.23,.16),n(590,.15,.15,0,240)],
+ celestialQi:[t('sine',523,784,.23,.065),t('sine',784,1176,.23,.045,.02),t('sine',1046,1568,.19,.025,.035)],
+ groundExchange:[n(850,.13,.085,0,350),n(440,.085,.065,.07)],
+ qiExchange:[t('sine',490,735,.15,.055),t('sine',735,490,.19,.045,.035),n(1200,.13,.055,0,700)],
+ yielding:[t('triangle',320,245,.12,.045),n(520,.10,.05)],
  step:[n(460,.065,.15),t('sine',110,65,.055,.06)],
  turn:[n(1350,.10,.10,0,650)],
  swap:[n(1700,.17,.15,0,450),n(750,.18,.09,.035,2100)],
@@ -47,8 +59,22 @@ export const palette=Object.freeze({
  victory:[t('triangle',330,330,.18,.07),t('triangle',440,440,.19,.07,.12),t('sine',660,660,.3,.09,.24)],
  defeat:[t('triangle',330,260,.22,.07),t('sine',220,165,.32,.07,.16)]
 });
-export function techniqueCue(b,visual){
+export function techniqueCue(b,visual,context={}){
  if(['dash','teleport','phase','smoke','swap_toss','turn_only'].includes(b.mechanic)||String(b.tile).startsWith('innate:'))return null;
+ if(b.side==='enemy'){
+  const art=context.technique?.visual,style=context.style,key=context.identity;
+  if(key==='cao')return 'chessQi';
+  if(art==='silk')return 'silkWhip';
+  if(art==='gu')return 'guCast';
+  if(art==='fire')return 'elementalFire';
+  if(art==='water')return 'elementalWater';
+  if(style==='spirit')return 'celestialQi';
+  if(art==='talisman'||style==='daoist'&&art==='qi-binding')return 'talisman';
+  if(art==='flying-sword')return 'swordFlight';
+  if(art==='sword-qi'||art==='qi-binding')return 'swordQi';
+  if(style==='construct')return 'armourStrike';
+  if(art==='palm')return 'palmForce';
+ }
  // Player technique IDs are inherited from Shogun Showdown; their audio is wuxia-specific.
  if(b.side!=='enemy'){
   if(['arrow','lightning','blazing_suisei','earth_impale','grappling_hook'].includes(b.tile))return 'swordQi';
