@@ -56,7 +56,7 @@ export function attackVisual(b){
  }
  return b.mechanic==='pull'?'chain':projectile.has(b.tile)?'projectile':qi.has(b.tile)||b.mechanic==='push'?'qi':b.mechanic==='damage'&&b.cells?.some(t=>Math.abs(t-b.position)>2)?'projectile':'slash';
 }
-function chinese(beat,hero){if(beat.side==='enemy')return enemyNames[beat.ability]??enemyMechanics[beat.mechanic]??(beat.target==='front_1_2'?'长击':beat.target?.startsWith('both')?'横扫':'斩击');if(beat.tile.startsWith('innate:'))return innate[beat.tile.slice(7)]??'绝学';return (chineseTechniques[beat.tile]?techniqueName(beat.tile,hero,'zh'):null)??(beat.mechanic==='pull'?'牵引':beat.mechanic==='push'?'气劲':beat.target?.includes('nearest')?'远击':'出招');}
+function chinese(beat,hero,custom){if(beat.side==='enemy'&&custom?.zh)return custom.zh;if(beat.side==='enemy')return enemyNames[beat.ability]??enemyMechanics[beat.mechanic]??(beat.target==='front_1_2'?'长击':beat.target?.startsWith('both')?'横扫':'斩击');if(beat.tile.startsWith('innate:'))return innate[beat.tile.slice(7)]??'绝学';return (chineseTechniques[beat.tile]?techniqueName(beat.tile,hero,'zh'):null)??(beat.mechanic==='pull'?'牵引':beat.mechanic==='push'?'气劲':beat.target?.includes('nearest')?'远击':'出招');}
 export function playChoreography(field,before,events,after,onImpact,onCue,options={}){
  if(!field||!events?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return 0;
  const beats=choreographyPlan(before,events,after);if(!beats.length)return 0;
@@ -152,6 +152,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
   return length;
  }
  function effect(b,at,moveTime,contact,lastHit){
+  const custom=b.side==='enemy'?options.enemyTechnique?.(actorData.get(b.id),b):null;
   const cue=techniqueCue(b,attackVisual(b));if(cue)onCue?.(cue,at);
   const x=center(b.position),y=ground-30,actor=actors.get(b.id),style=martialStyles[identities.get(b.id)];
   const direction=(b.facing??actorData.get(b.id)?.facing??1)<0?-1:1;
@@ -159,7 +160,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
   const card=cards?.length?cards[cards.length-1].getBoundingClientRect():null;
   const anchorX=card?card.left-rect.left+card.width/2+x-center(baseline.get(b.id)):x;
   const anchorY=card?card.top-rect.top+card.height/2:y-50;
-  const bubble=mark('choreo-callout',anchorX,anchorY,at,220*scale,chinese(b,identities.get(b.id)));
+  const bubble=mark('choreo-callout',anchorX,anchorY,at,220*scale,chinese(b,identities.get(b.id),custom));
   bubble.el.dataset.actorId=b.id; bubble.el.dataset.facing=String(direction);
   const bw=bubble.el.offsetWidth, bh=bubble.el.offsetHeight, gap=4;
   const sideX=anchorX+direction*((card?.width??30)/2+bw/2+gap);
@@ -196,6 +197,30 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
     animate(el,[{opacity:0,transform:'rotate(-40deg) scaleX(.3)'},{opacity:.85,transform:'rotate(-25deg) scaleX(1)'},{opacity:0,transform:'rotate(-10deg) scaleX(1.2)'}],at+40*scale,Math.max(90,135*scale));
    }
 
+   // Contextual accents overlay the same resolved footprint; travel and hit timing are unchanged.
+   if(custom?.visual){
+    const art=custom.visual;
+    const shapes={
+     'flying-sword':'<path d="M3 12H13M13 6V18M14 9H42L61 12L42 15H14Z" fill="#e7e7df" stroke="#34342f" stroke-width="1.5"/>',
+     'sword-qi':'<path d="M3 18Q29 -4 61 8Q36 9 13 23M8 14Q30 2 50 8" fill="none" stroke="#8eaaa7" stroke-width="2.4" stroke-linecap="round"/>',
+     'talisman':'<rect x="22" y="2" width="20" height="23" rx="1" fill="#e5cf91" stroke="#92763b"/><path d="M26 7H38M32 7V21M27 14H37" fill="none" stroke="#8d4938" stroke-width="1.5"/>',
+     'gu':'<path d="M4 13Q13 1 22 13T40 13T59 13M8 20Q17 8 26 20T44 20" fill="none" stroke="#7a8655" stroke-width="2.4"/><circle cx="50" cy="6" r="2" fill="#7a8655"/>',
+     'silk':'<path d="M1 5Q16 23 31 7T63 12M1 12Q18 -2 34 17T63 8M1 20Q20 7 38 22T63 17" fill="none" stroke="#9a2637" stroke-width="1.6" stroke-linecap="round"/>',
+     'qi-binding':'<path d="M2 13Q17 2 32 13T62 13M2 17Q17 6 32 17T62 17" fill="none" stroke="#7c9b96" stroke-width="2" stroke-dasharray="5 2"/>',
+     'palm':'<path d="M10 21L12 12L16 12L16 3H20V12H23V1H27V12H30V4H34V15L39 11L42 14L34 25H17Z" fill="#d6d4c6" stroke="#6b6c5a"/><path d="M45 4Q60 14 45 24" fill="none" stroke="#8b907c" stroke-width="2"/>',
+     'fire':'<path d="M8 21Q15 10 21 15Q20 2 33 2Q28 13 38 11Q44 3 52 8Q60 19 48 24H20Z" fill="#d89a65" stroke="#a15a36" stroke-width="1.2"/>',
+     'water':'<path d="M2 13Q13 0 24 13T46 13T62 13M2 19Q13 6 24 19T46 19T62 19" fill="none" stroke="#648b9d" stroke-width="3"/>',
+     'spear':'<path d="M2 13H50M48 8L62 13L48 18Z" fill="#9e9e95" stroke="#333" stroke-width="1.8"/>'
+    };
+    if(shapes[art]){
+     const {el}=mark('choreo-enemy-art enemy-art-'+art,x,y,at,190*scale);
+     el.innerHTML='<svg viewBox="0 0 64 28" aria-hidden="true">'+shapes[art]+'</svg>';
+     el.style.setProperty('--art-dir',dx<0?-1:1);
+     animate(el,[{opacity:0,transform:'translate(0,-50%) scaleX('+(dx<0?-1:1)+')'},{opacity:.95,offset:.15,transform:'translate(0,-50%) scaleX('+(dx<0?-1:1)+')'},{opacity:1,offset:.8,transform:'translate('+dx+'px,-50%) scaleX('+(dx<0?-1:1)+')'},{opacity:0,transform:'translate('+dx+'px,-50%) scaleX('+(dx<0?-1:1)+')'}],at+15*scale,Math.max(100,180*scale));
+     // Retain the coverage ring and shared hit feedback, not the obsolete arrow/chain artwork.
+     if(!['charge','dash','phase','teleport','smoke','swap_toss'].includes(b.mechanic))continue;
+    }
+   }
    if(kind==='chain'){const {el}=mark('choreo-chain',Math.min(x,center(t)),y,at,180*scale);if(b.side!=='enemy')el.classList.add('choreo-sword-pull');el.style.width=Math.abs(dx)+'px';const end=b.moves.flatMap(m=>m.type==='exchange'?m.moves:[m]).filter(m=>m.from===t||m.id===b.hits.find(h=>h.position===t)?.target).at(-1)?.to??t;const ratio=Math.abs(center(end)-x)/Math.abs(dx);const stretch=140*scale, retract=Math.max(80,moveTime);el.style.transformOrigin=dx>0?'left':'right';animate(el,[{opacity:0,transform:'scaleX(.05)',offset:0},{opacity:1,transform:'scaleX(1)',offset:stretch/(stretch+retract)},{opacity:1,transform:'scaleX('+ratio+')',offset:.98},{opacity:0,transform:'scaleX('+ratio+')',offset:1}],at+20*scale,stretch+retract);}
    else if(kind==='projectile'){const {el}=mark('choreo-projectile',x,y,at,160*scale);if(b.side!=='enemy'||b.mechanic==='meteor'){el.classList.add('choreo-flying-sword');el.innerHTML='<svg viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#111" stroke-width="1.4"/></svg>';el.style.setProperty('--direction',dx<0?-1:1);if(b.side!=='enemy'&&b.tile==='arrow'){el.classList.add('choreo-dragon-wall');el.innerHTML='<svg viewBox="0 0 64 24" aria-hidden="true"><path d="M2 19Q23 -3 62 7Q35 11 14 22M4 13Q26 2 50 7" fill="none" stroke="#536d60" stroke-width="2.4" stroke-linecap="round"/></svg>';}if(style==='sword-god'||['crossbow','chakram','kunai'].includes(b.tile)&&b.side!=='enemy'){el.classList.add('choreo-sword-god');el.insertAdjacentHTML('beforeend','<svg class="sword-echo" viewBox="0 0 48 16" aria-hidden="true"><path d="M3 8H11M11 3V13M12 5L36 5L47 8L36 11L12 11Z" fill="#ddd" stroke="#777" stroke-width="1"/></svg>');}}animate(el,[{opacity:0,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX('+dx+'px)'},{opacity:0,transform:'translateX('+dx+'px)'}],at+25*scale,Math.max(100,175*scale));}
    else if(b.side!=='enemy'&&b.tile==='lightning'){const {el}=mark('choreo-heaven-gate',center(t),y,at,220*scale);el.innerHTML='<svg viewBox="0 0 54 118"><path d="M8 12Q27 0 46 12M12 7L7 22M42 7L47 22" fill="none" stroke="#b39b64" stroke-width="2"/><path d="M27 4L33 65L27 112L21 65Z" fill="#e8e0c9" stroke="#5d5139" stroke-width="1.2"/><path d="M27 16V95" stroke="#fff" stroke-width="2"/></svg>';animate(el,[{opacity:0,transform:'translate(-50%,-100%) scaleY(.2)'},{opacity:1,transform:'translate(-50%,-100%) scaleY(1)',offset:.55},{opacity:0,transform:'translate(-50%,-100%) scaleY(1.1)'}],at+20*scale,Math.max(120,210*scale));}
