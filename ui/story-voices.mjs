@@ -33,7 +33,7 @@ const finales=[
       "General Chen, if their children cannot sleep, whose peace did we purchase?"
     ],
     [
-      "Her Highness is the hope of Chu. Young lord, do not ask her to forsake her people.",
+      "Her Highness is the hope of Great Chu. Young lord, do not ask her to forsake her people.",
       "Minister Cao, I would sooner ask you to let her speak for herself."
     ],
     [
@@ -187,6 +187,16 @@ const frontier={2:'The road has a keeper and the camp has a law. Ride no farther
 // Each reply reflects a trial's established objective, not its as-yet-undiscovered evidence.
 const replies=[["I seek the missing families, not another war.","Jiang Ni can answer for herself.","Who restored the prince's armour?","My mother's letters are worth the inconvenience.","No kingdom should buy its future with prisoners.","I would prefer to see the original order.","Your master is dead. Who gives the orders now?"],["I am looking for the courier.","Show me what the prisoners agreed to.","Keep the patients out of this.","Bai Yu can speak for herself.","I need the medicine intact.","Leave the documents. Take your men and go.","Release the survivors."],["An older copy is all I require.","I seek the source of the altered forms.","If the transmission is honest, show me its origin.","My mother's words deserve to be read in full.","A perfected form should withstand comparison.","I wish to see the household's orders.","Power is not worth every price."],["People are frightened. I want to know why.","Who took those measurements?","My teacher said I can refuse.","Someone is locked inside. Let them out.","My sister needs me.","I want to choose my own teacher.","I will not let you put another child in there."],["A current this strange deserves to be followed.","I have returned to ask questions, not to claim a title.","Even an old drawing may contain an error.","Who will pay for this sword?","Let us read the terms before praising the bargain.","There is a difference between shelter and a cage.","A good sword can defend a road without deciding who may walk it."]];
 const localMotives={
+ wu:['Junior, the ancestral sword hall is not open to outsiders.','Our elders entrusted these forms to us. Demonstrate your claim.'],
+ hui:['Honoured guest, the household has granted no such audience.','The reputation of Mount Hui is mine to defend.'],
+ longhu:['The Heavenly Masters have sealed this precinct. A disciple must observe the rule.','Without orthodox transmission, cultivation is a dangerous current. Withdraw.'],
+ southern:['Dear guest, even a little Gu can turn a strong man’s steps astray.','You have come rather far to meddle in another household’s secrets.'],
+ celestial:['The appointed threshold shall stand. The unbidden shall depart.','Heaven establishes the measure; mortals shall not exceed it.'],
+ construct:['Imperial seal absent. Passage denied.','Unrecognised command. Maintain perimeter.'],
+ ritual:['The seal is bound. The passage is closed.','The appointed vessel shall remain.'],
+ master:['You have come this far. Show me what you have learned.','Words are sufficient for now. Let your form answer.'],
+ frontier:['A rider honours the law of the camp whose fire warms him.','Our oath holds this ground. Ride no farther.'],
+
  daoist:['A keeper must answer for what passes through his sanctuary.','Disturbing a sealed hall is no small matter.'],
  merchant:['I answer to the people who entrusted me with this cargo.','My livelihood depends on this landing remaining secure.'],
  chu:['We have buried enough people beneath these stones. I will not trust another armed traveller lightly.','The old kingdom has few things left to guard.'],
