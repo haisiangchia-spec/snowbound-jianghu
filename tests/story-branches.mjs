@@ -173,7 +173,7 @@ console.log(JSON.stringify({chronologicalReplay:'pass',correspondenceGate:'pass'
 
 // Journal entries must never disclose future campaign discoveries.
 const {primer,profiles,visibleProfiles,journalChronicle,journalLocations}=await import('../ui/journal.mjs');
-assert.equal(profiles.length,30);assert.equal(new Set(profiles.map(p=>p.id)).size,30);
+assert.equal(profiles.length,31);assert.equal(new Set(profiles.map(p=>p.id)).size,31);assert(!visibleProfiles(newStory()).some(p=>p.id==='tuoba'));
 assert.equal(primer.length,4);assert(visibleProfiles(newStory()).every(p=>p.notes.length===0));
 assert(!visibleProfiles(newStory()).some(p=>p.id==='bai-yu'));
 assert.equal(journalChronicle(newStory()).length,0);assert.equal(journalLocations(newStory()).length,0);
