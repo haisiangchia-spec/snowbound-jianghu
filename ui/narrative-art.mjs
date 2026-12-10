@@ -6,23 +6,23 @@ const palettes={
 };
 const roleWeapon={ashigaru:'sabre',twin_tachi:'twin',spike_charger:'spear',yari_master:'spear',yumi_sniper:'bow',guardian:'shield',ashigaru_archer:'bow',grappler:'rope',shinobi:'dart',shielder:'seal',warden:'seal',strider:'sabre',kabukai:'sword',shadow_charger:'spear',daisuke:'sabre',rei:'spear',iwao:'staff',baru:'bow',twins:'spear',statue:'fist',fumiko:'dart',kowa:'seal',sato:'sword',hideyoshi:'sabre',nobunaga:'sword',ieyasu:'spear',shogun:'fist',corrupted_soul:'seal',summoner:'seal',shogun_summoner:'seal',swapper:'seal',blight_charger:'spear',corrupted_progeny:'seal'};
 const named={
- 'wanderer:1':{key:'chen',p:['#dfdfd8','#f5f2e8','#6d7c7f'],head:'general',weapon:'spear',robe:'armour'},
- 'wanderer:2':{key:'cao',p:['#53676a','#e1e4dc','#839b96'],head:'scholar',weapon:'chess',robe:'long'},
+ 'wanderer:1':{key:'chen',p:['#45474a','#f5f2e8','#a38a61'],head:'general',weapon:'spear',robe:'armour'},
+ 'wanderer:2':{key:'cao',p:['#555d65','#e1dcd2','#87827a'],head:'scholar',weapon:'chess',robe:'long'},
  'wanderer:3':{key:'fire-armour',p:['#713d36','#d0b7a0','#b76c49'],head:'mask',weapon:'fist',robe:'armour'},
  'wanderer:7':{key:'han',p:['#28272b','#bdb6b2','#a63042'],head:'eunuch',weapon:'silk',robe:'long'},
- 'ronin:7':{key:'shu',p:['#484a3b','#d7c8bb','#858f59'],head:'woman',weapon:'gu',robe:'long'},
- 'shadow:2':{key:'wu',p:['#626b70','#e3e0d8','#849b9e'],head:'swordsman',weapon:'sword',robe:'long'},
+ 'ronin:7':{key:'shu',p:['#39383a','#d7c8bb','#9b5c56'],head:'woman',weapon:'gu',robe:'long'},
+ 'shadow:2':{key:'wu',p:['#626b59','#e3e0d8','#9a8b70'],head:'swordsman',weapon:'sword',robe:'long'},
  'shadow:7':{key:'qingfeng',p:['#65526c','#ded2da','#9d7da6'],head:'woman',weapon:'sword',robe:'long'},
- 'jujitsuka:6':{key:'tuoba',p:['#5b5045','#cec4b1','#9d876b'],head:'frontier',weapon:'fist',robe:'armour'},
- 'jujitsuka:7':{key:'xuansu-host',p:['#62675b','#e1ddd2','#9b9c80'],head:'young',weapon:'seal',robe:'long'},
- 'chain_master:3':{key:'wu',p:['#626b70','#e3e0d8','#849b9e'],head:'swordsman',weapon:'sword',robe:'long'},
+ 'jujitsuka:6':{key:'tuoba',p:['#62584e','#cec4b1','#b39960'],head:'rugged',weapon:'fist',robe:'long'},
+ 'jujitsuka:7':{key:'xuansu-host',p:['#454954','#e1ddd2','#b29a67'],head:'young',weapon:'seal',robe:'long'},
+ 'chain_master:3':{key:'wu',p:['#626b59','#e3e0d8','#9a8b70'],head:'swordsman',weapon:'sword',robe:'long'},
  'chain_master:6':{key:'wang',p:['#e1dfd4','#faf8ed','#8d897d'],head:'elder',weapon:'fist',robe:'long'},
  'chain_master:7':{key:'wang',p:['#e1dfd4','#faf8ed','#8d897d'],head:'elder',weapon:'fist',robe:'long'}
 };
 const guardians={
  wanderer:{key:'red-silk-seal',p:['#514347','#c8bbb6','#ab3948'],head:'spirit',weapon:'silk',robe:'long'},
  ronin:{key:'gu-seal',p:['#505747','#d7d8bd','#8b9b63'],head:'spirit',weapon:'gu',robe:'long'},
- shadow:{key:'dapan-remnant',p:['#706373','#ded3d9','#a08b9e'],head:'elder',weapon:'seal',robe:'long'},
+ shadow:{key:'dapan-remnant',p:['#3e4859','#ded3d9','#92816c'],head:'elder',weapon:'seal',robe:'long'},
  jujitsuka:{key:'xuansu-remnant',p:['#777c70','#e5e7da','#9aab91'],head:'spirit',weapon:'seal',robe:'long'},
  chain_master:{key:'heavenly-immortal',p:['#a5a398','#f0eee1','#b9aa76'],head:'spirit',weapon:'sword',robe:'long'}
 };
@@ -60,6 +60,7 @@ function draw(profile){
  eunuch:'<path d="M83 35L84 19L112 19L116 35Z"/><path d="M82 25H116" fill="none" stroke="'+accent+'"/>',
  woman:'<path d="M81 39Q76 16 99 18Q119 20 116 43L110 38L107 27L92 29L87 47L80 67L76 66Z"/><path d="M97 20L101 11L106 19" fill="none" stroke="'+accent+'"/>',
  swordsman:'<path d="M82 35Q81 17 104 20L115 31L108 34L103 25L92 30L86 45Z"/><path d="M94 20L95 10L102 17" fill="none"/>',
+ rugged:'<path d="M81 35Q80 20 98 19L115 30L109 35L103 25L91 29L86 45Z"/><path d="M94 21L96 11L104 14L106 21"/><path d="M88 48L98 61L108 54L111 47L105 50L98 53Z"/><path d="M87 25L108 22" stroke="'+accent+'" fill="none"/>',
  frontier:'<path d="M80 36L82 25L95 19L109 23L117 35Z"/><path d="M83 33L78 48L85 54L90 39M112 34L116 49L109 53" fill="'+accent+'"/>',
  daoist:'<path d="M83 35L88 20L108 20L115 35Z"/><path d="M97 20V10L103 10V20M84 30H114" fill="none"/>',
  young:'<path d="M82 36Q81 20 103 23L115 34L105 31L92 31L86 43Z"/>',
