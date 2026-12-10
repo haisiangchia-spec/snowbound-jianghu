@@ -57,7 +57,7 @@ export function attackVisual(b){
  return b.mechanic==='pull'?'chain':projectile.has(b.tile)?'projectile':qi.has(b.tile)||b.mechanic==='push'?'qi':b.mechanic==='damage'&&b.cells?.some(t=>Math.abs(t-b.position)>2)?'projectile':'slash';
 }
 function chinese(beat,hero){if(beat.side==='enemy')return enemyNames[beat.ability]??enemyMechanics[beat.mechanic]??(beat.target==='front_1_2'?'长击':beat.target?.startsWith('both')?'横扫':'斩击');if(beat.tile.startsWith('innate:'))return innate[beat.tile.slice(7)]??'绝学';return (chineseTechniques[beat.tile]?techniqueName(beat.tile,hero,'zh'):null)??(beat.mechanic==='pull'?'牵引':beat.mechanic==='push'?'气劲':beat.target?.includes('nearest')?'远击':'出招');}
-export function playChoreography(field,before,events,after,onImpact,onCue){
+export function playChoreography(field,before,events,after,onImpact,onCue,options={}){
  if(!field||!events?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return 0;
  const beats=choreographyPlan(before,events,after);if(!beats.length)return 0;
  const cells=[...field.querySelectorAll('.cell')],rect=field.getBoundingClientRect(),box=cells.map(c=>c.getBoundingClientRect()),wrappers=new Map([...field.querySelectorAll('.actor[data-actor]')].map(a=>[a.dataset.actor,a])),actors=new Map([...wrappers].map(([id,a])=>[id,a.querySelector('button[data-info]')]));
@@ -110,14 +110,16 @@ export function playChoreography(field,before,events,after,onImpact,onCue){
   if(kind==='death'){
    const entry=lifecycle.get(id);
    if(!entry||collapsing.has(id))return 0;
-   collapsing.add(id);onCue?.('death',at);
+   const yielding=options.nonlethal?.(actorData.get(id)??next)===true;
+   collapsing.add(id);onCue?.(yielding?'block':'death',at);
    const wrapper=entry.wrapper,collapse=Math.max(150,210*scale);
    // Single owner of existence: the live actor wrapper. Do not rotate the sprite
    // or animate independent opacity on children that may be replaced by poses.
    lifecycleEnd=Math.max(lifecycleEnd,at+collapse+35);
-   const visual=wrapper.animate([{opacity:1},{opacity:.65,offset:.35},{opacity:0,offset:.85},{opacity:0}],{delay:at,duration:collapse,fill:'both',easing:'linear'});
-   sprite?.animate([{scale:'1 1'},{scale:'1 .72',offset:.4},{scale:'1 .2'}],{delay:at,duration:collapse,fill:'forwards',easing:'linear'});
-   setTimeout(()=>{if(wrapper.isConnected)state(id,'dying');},Math.ceil(at));
+   if(yielding){const {el}=mark('choreo-yield',x,y-25,at,Math.max(220,collapse),'Yielded');animate(el,[{opacity:0,transform:'translate(-50%,-50%)'},{opacity:1,offset:.2,transform:'translate(-50%,-70%)'},{opacity:0,transform:'translate(-50%,-90%)'}],at,Math.max(220,collapse));}
+   const visual=wrapper.animate(yielding?[{opacity:1},{opacity:1,offset:.65},{opacity:0}]:[{opacity:1},{opacity:.65,offset:.35},{opacity:0,offset:.85},{opacity:0}],{delay:at,duration:collapse,fill:'both',easing:'linear'});
+   sprite?.animate(yielding?[{scale:'1 1',translate:'0 0'},{scale:'1 .85',translate:'0 4px',offset:.45},{scale:'1 .85',translate:'0 4px'}]:[{scale:'1 1'},{scale:'1 .72',offset:.4},{scale:'1 .2'}],{delay:at,duration:collapse,fill:'forwards',easing:'linear'});
+   setTimeout(()=>{if(wrapper.isConnected)state(id,yielding?'yielding':'dying');},Math.ceil(at));
    const hide=()=>{if(!wrapper.isConnected)return;state(id,'removed');wrapper.style.setProperty('visibility','hidden','important');wrapper.style.setProperty('opacity','0','important');};
    setTimeout(hide,Math.ceil(at+collapse*.85));
    visual.finished.then(hide).catch(()=>{});
