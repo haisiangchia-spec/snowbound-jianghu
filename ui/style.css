@@ -139,3 +139,12 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 .upgrade-legend{font-size:12px}
 .campaign-card:disabled .upgrade-preview{opacity:.8}
 @media(max-width:600px){.upgrade-preview{font-size:12px}.campaign-card:has(.upgrade-preview){padding:8px}.upgrade-stat{gap:4px}}
+
+/* Wuxia signature effects, confined to the resolved attack footprint. */
+.choreo-dragon-wall{width:clamp(30px,7vw,64px);height:24px;margin-top:-12px;background:none;box-shadow:none}
+.choreo-heaven-gate{width:clamp(32px,6vw,54px);height:clamp(68px,13vw,112px);pointer-events:none}
+.choreo-green-snake{width:clamp(32px,7vw,64px);height:34px;pointer-events:none}
+.choreo-heaven-gate svg,.choreo-green-snake svg{display:block;width:100%;height:100%;overflow:visible}
+.choreo-sword-pull{background:linear-gradient(180deg,transparent 0%,#7a8d8077 30%,#536d60 50%,#7a8d8077 70%,transparent 100%);border:0;height:8px;box-shadow:none}
+.tile .tname{font-size:clamp(9px,1.25vw,12px);line-height:1.12;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+@media(max-width:600px){.tile .tname{font-size:10px;line-height:1.05}}
