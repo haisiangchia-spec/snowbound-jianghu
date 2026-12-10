@@ -1,5 +1,5 @@
 import {techniqueCue} from './soundscape.mjs';
-import {poseSource,hasNativeAttack} from './pose-art.mjs';
+import {poseSource,playerAttackPose} from './pose-art.mjs';
 // Presentation only: chronological traces from the resolved turn, never changes battle state.
 import {reskin,techniqueName} from './reskin.mjs';
 export const chineseTechniques=reskin.tileChinese;
@@ -94,7 +94,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
   sprite.animate(frames.map(f=>({...f,opacity:1-f.opacity})),{delay:at,duration,fill:'none',easing:'linear'});
   return overlay;
  }
- function move(b,at,light=false,swapLift=0,sharedDuration=null){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=sharedDuration??clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43):swapLift;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
+ function move(b,at,light=false,swapLift=0,sharedDuration=null){const actor=actors.get(b.id);if(!actor||!baseline.has(b.id))return 0;const from=offsets.get(b.id)??0,to=center(b.to)-center(baseline.get(b.id)),duration=sharedDuration??clamp(70+Math.abs(b.to-b.from)*45,100,320)*scale;const track=tracks.get(b.id)??[{time:0,x:0,y:0}];const hero=identities.get(b.id),rise=light?clamp((actor.getBoundingClientRect().height||70)*.35+Math.abs(b.to-b.from)*3,18,43)*(hero==='chain_master'?.65:hero==='jujitsuka'?.8:hero==='ronin'?1.05:1):swapLift;track.push({time:at,x:from,y:0},{time:at+duration*.22,x:from+(to-from)*.2,y:-rise*.64},{time:at+duration*.5,x:(from+to)/2,y:-rise},{time:at+duration*.78,x:from+(to-from)*.8,y:-rise*.64},{time:at+duration,x:to,y:0});tracks.set(b.id,track);offsets.set(b.id,to);
  if(sharedDuration===null){onCue?.(light?'leap':b.kind==='displace'?'slide':'step',at);if(light)onCue?.('land',at+duration);}
  if(light){poseWindow(b.id,'air',at,duration,Math.sign(b.to-b.from));const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';const echo=sprite.cloneNode(true),air=poseSource(identities.get(b.id),'air')??options.enemyPose?.(actorData.get(b.id),'air');if(air&&echo.tagName==='IMG'){echo.src=air;echo.classList.toggle('left',b.to<b.from);}el.append(echo);animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
@@ -187,6 +187,20 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
     el.innerHTML='<svg viewBox="0 0 120 16" preserveAspectRatio="none"><path d="M3 8H108" stroke="#444" stroke-width="2"/><path d="M105 3L120 8L105 13L109 8Z" fill="#222"/></svg>';
     animate(el,[{opacity:0,transform:'scaleX(.2)'},{opacity:.9,transform:'scaleX(1)'},{opacity:0,transform:'scaleX(.25)'}],at+20*scale,Math.max(110,155*scale));
    }
+   if(style==='spear'&&['swirl','back_strike','back_charge','sharp_turn','nagiboku','bo'].includes(b.tile)){
+    const {el}=mark('choreo-spear-sweep',center(t),y,at,160*scale);
+    el.innerHTML='<svg viewBox="0 0 80 40"><path d="M4 33Q39 -4 76 14M10 36Q40 8 72 16" fill="none" stroke="#454b4a" stroke-width="2.5"/><path d="M63 8L76 14L65 19" fill="#454b4a"/></svg>';
+    animate(el,[{opacity:0,transform:'translate(-50%,-50%) rotate(-22deg) scale(.5)'},{opacity:.9,transform:'translate(-50%,-50%) rotate(0deg) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) rotate(18deg) scale(1.15)'}],at+30*scale,Math.max(100,165*scale));
+   }
+   if(style==='twin-blade'&&kind==='slash'&&!['dash','teleport','phase','trap','thorns','swap_toss'].includes(b.mechanic)){
+    const {el}=mark('choreo-second-edge',center(t),y,at,150*scale);
+    animate(el,[{opacity:0,transform:'translate(-50%,-50%) rotate(-30deg) scale(.5)'},{opacity:.9,transform:'translate(-50%,-50%) rotate(-5deg) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) rotate(25deg) scale(1.15)'}],at+75*scale,Math.max(90,135*scale));
+   }
+   if(style==='sword-god'&&kind==='slash'&&!['dash','teleport','phase','trap','thorns','swap_toss'].includes(b.mechanic)){
+    const {el}=mark('choreo-peach-swords',center(t),y,at,160*scale);
+    el.innerHTML='<svg viewBox="0 0 68 40"><path d="M6 35L44 6L55 3L48 14L13 39Z M21 30L58 3L65 2L61 11L27 35Z" fill="#d9d9d1" stroke="#454846" stroke-width="1.3"/></svg>';
+    animate(el,[{opacity:0,transform:'translate(-50%,-70%) scale(.5)'},{opacity:.9,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-30%) scale(1.1)'}],at+30*scale,Math.max(100,165*scale));
+   }
    if(style==='twin-blade'&&kind==='slash'&&!['dash','teleport','phase','trap','thorns','swap_toss'].includes(b.mechanic)){
     const {el}=mark('choreo-twin-edge',center(t),y,at,150*scale);
     animate(el,[{opacity:0,transform:'rotate(30deg) scale(.5)'},{opacity:.85,transform:'rotate(5deg) scale(1)'},{opacity:0,transform:'rotate(-25deg) scale(1.15)'}],at+50*scale,Math.max(100,150*scale));
@@ -255,7 +269,8 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
   const hitStart=beat.mechanic==='charge'||beat.moves.some(m=>m.type==='exchange'||m.type==='turn')?Math.max(t,contact):contact,lastHit=hitStart+Math.max(0,beat.hits.length-1)*35*scale;
   effect(beat,clock,Math.max(0,t-contact),hitStart,lastHit);
   latestImpact=Math.max(latestImpact,lastHit);
-  if((hasNativeAttack(identities.get(beat.id),beat.tile)||beat.side==='enemy'&&options.enemyPose?.(actorData.get(beat.id),'attack'))&&!light){const start=beat.mechanic==='charge'?t:contact;poseWindow(beat.id,'attack',Math.max(clock,start-35*scale),Math.max(180,220*scale),beat.facing);}
+  const nativePose=beat.side==='enemy'?(options.enemyPose?.(actorData.get(beat.id),'attack')?'attack':null):playerAttackPose(identities.get(beat.id),beat.tile,beat.mechanic);
+  if(nativePose&&!light){const start=beat.mechanic==='charge'?t:contact;poseWindow(beat.id,nativePose,Math.max(clock,start-35*scale),Math.max(180,220*scale),beat.facing);}
   beat.hits.forEach((h,i)=>{const at=hitStart+i*35*scale;impact(h,at);latestImpact=Math.max(latestImpact,at);});
   for(const cue of beat.aftermath??[]){const at=Math.max(contact+70*scale,t);scene(cue,at);latestImpact=Math.max(latestImpact,at);}
   const heavy=beat.boss||['tetsubo','dragon_punch','tanegashima','lightning'].includes(beat.tile);
