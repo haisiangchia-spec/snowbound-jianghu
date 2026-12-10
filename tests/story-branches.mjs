@@ -77,7 +77,7 @@ for(const hero of order)for(let day=1;day<=7;day++)for(const region of regionIds
 console.log(JSON.stringify({pacingChecks,status:'pass'}));
 
 for(let completed=0;completed<=35;completed++){
- const c=npcContinuity({...newStory(),completed});
+ const c=npcContinuity({...newStory(),completed,records:Array.from({length:completed},(_,i)=>({hero:order[Math.floor(i/7)],day:i%7+1}))});
  assert.equal(c.qingfeng.xuKnowsCorruption,completed>=21);
  assert.equal(c.shuXiu.status==='betrayal_exposed'||c.shuXiu.status==='defeated_alive',completed>=13);
  assert.equal(c.xuZhihu.status==='dead_to_mortal_world',completed>=26);
@@ -152,3 +152,15 @@ for(const hero of order)for(let day=1;day<=7;day++)for(const alternative of alte
 assert(!/Qingfeng/.test(chapters[2].trials[6][1]));
 assert(!/Shu Xiu/.test(chapters[1].trials[5][1]));
 console.log(JSON.stringify({routeChecks,alternatives:alternatives.length,status:'pass'}));
+
+// Explore every reachable milestone state (choices do not alter gate topology).
+const {clearedTrials,trialRequirements}=await import('../ui/story.mjs');
+assert.deepEqual(order.filter(h=>storyDay(newStory(),h)>0),['wanderer','shadow','chain_master']);
+const queue=[newStory()],seenStates=new Set();let transitions=0,finished=0;
+while(queue.length){const s=queue.pop(),key=order.map(h=>clearedTrials(s,h)).join(',');if(seenStates.has(key))continue;seenStates.add(key);
+ if(finaleReady(s)){finished++;continue;}
+ const available=order.filter(h=>clearedTrials(s,h)<7&&!trialRequirements(s,h,clearedTrials(s,h)+1).length);
+ assert(available.length,'deadlocked parallel story '+key);
+ for(const h of available){const day=clearedTrials(s,h)+1;assert.equal(storyDay(s,h),day);assert(briefing(s,h,day).text);let next=commitVictory(s,{hero:h,day,phase:'victory',history:[]});assert.notEqual(next,s);assert.equal(commitVictory(next,{hero:h,day,phase:'victory',history:[]}),next);if(next.pending)next=chooseStory(next,h,0);queue.push(next);transitions++;}
+}
+assert.equal(finished,1);console.log(JSON.stringify({parallelStates:seenStates.size,transitions,finished,status:'pass'}));
