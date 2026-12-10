@@ -64,6 +64,12 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:844
  await check();
  await page.locator('[data-start="wanderer"][data-fixed-day="1"]').click();await page.locator('[data-depart]').waitFor();await check();
  await page.locator('[data-depart]').click();await page.locator('[data-enter-battle]').waitFor();await check();
+ for(const img of await page.locator('.story-speaker-portrait').all()){
+  await img.evaluate(el=>el.decode());
+  assert(await img.evaluate(el=>el.naturalWidth>0&&el.getBoundingClientRect().width<=96));
+ }
+ assert(await page.locator('.story-scene').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'narrative overflow');
+
  await page.locator('[data-enter-battle]').click();await page.locator('.field').waitFor();
  assert.equal(await page.locator('[data-journal]').count(),0);
  assert(await page.locator('.field .battle-backdrop .district-ink').count());
