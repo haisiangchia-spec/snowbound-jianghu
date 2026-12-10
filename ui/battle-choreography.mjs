@@ -116,7 +116,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
   const upper=style==='throw'?other:lead,lower=upper===a?b:a;
   const sprite=actors.get(upper.id)?.querySelector('.sprite');
   const lift=style==='qinggong'?Math.max(48,(sprite?.getBoundingClientRect().height??70)*.95):style==='throw'?Math.max(25,(sprite?.getBoundingClientRect().height??70)*.45):0;
-  onCue?.('swap',at);
+  onCue?.(style==='grounded'?'groundExchange':style==='transposition'?'qiExchange':'swap',at);
   if(lift)onCue?.('land',at+duration);
   move(upper,at,false,lift,duration);move(lower,at,false,0,duration);
   if(style==='qinggong')poseWindow(upper.id,'air',at,duration,Math.sign(upper.to-upper.from));
@@ -145,7 +145,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
    const entry=lifecycle.get(id);
    if(!entry||collapsing.has(id))return 0;
    const yielding=options.nonlethal?.(actorData.get(id)??next)===true;
-   collapsing.add(id);onCue?.(yielding?'block':'death',at);
+   collapsing.add(id);onCue?.(yielding?'yielding':'death',at);
    const wrapper=entry.wrapper,collapse=Math.max(150,210*scale);
    // Single owner of existence: the live actor wrapper. Do not rotate the sprite
    // or animate independent opacity on children that may be replaced by poses.
@@ -190,7 +190,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
  }
  function effect(b,at,moveTime,contact,lastHit){
   const custom=b.side==='enemy'?options.enemyTechnique?.(actorData.get(b.id),b):null;
-  const cue=techniqueCue(b,attackVisual(b));if(cue)onCue?.(cue,at);
+  const cue=techniqueCue(b,attackVisual(b),{...options.enemyAudio?.(actorData.get(b.id)),technique:custom});if(cue)onCue?.(cue,at);
   const x=center(b.position),y=ground-30,actor=actors.get(b.id),style=martialStyles[identities.get(b.id)];
   const direction=(b.facing??actorData.get(b.id)?.facing??1)<0?-1:1;
   const cards=[...field.querySelectorAll('[data-actor]')].find(el=>el.dataset.actor===b.id)?.querySelectorAll('.intentcard,.queuecard');
