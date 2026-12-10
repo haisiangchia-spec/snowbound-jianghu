@@ -1,7 +1,8 @@
+import {narrativeSpriteSource} from './narrative-art.mjs';
 import {enemySpriteArt} from './enemy-art.mjs';
 import {spriteArt} from './sprite-art.mjs';
 export const facingClass = facing => facing < 0 ? 'left' : '';
-export function spriteSource(a){if(a.side==='player')return spriteArt[a.hero];const key=a.kind==='shogun'&&a.phase===2?'shogun2':a.kind==='twins'&&String(a.id).endsWith(':1')?'twins_wood':a.kind;return enemySpriteArt[key];}
+export function spriteSource(a,run){if(a.side==='player')return spriteArt[a.hero];const contextual=narrativeSpriteSource(run,a);if(contextual)return contextual;const key=a.kind==='shogun'&&a.phase===2?'shogun2':a.kind==='twins'&&String(a.id).endsWith(':1')?'twins_wood':a.kind;return enemySpriteArt[key];}
 // Standalone SVG strokes; names and geometry are presentation only.
 const sword='M7 25L25 7 28 3 28 9 12 28M5 20L13 28', spear='M4 28L24 8M20 7L30 2 25 13Z', bow='M7 4Q31 16 7 28V4M3 16H29M24 11L29 16 24 21', arrow='M3 16H29M23 10L29 16 23 22', turn='M5 13Q10 0 23 8Q35 21 16 28M5 5V13H13', fist='M5 17L8 8H22L28 14V23L20 29H10L5 23ZM12 8V17M18 8V17M24 11V18', twin='M4 25Q25 27 29 4Q17 21 4 25ZM28 7Q7 5 3 28Q15 11 28 7Z', seal='M16 4V28M4 16H28M8 8L24 24M8 24L24 8M16 12A4 4 0 1 0 16 20A4 4 0 1 0 16 12', swap='M3 9H28L22 3M29 23H4L10 29', burst='M16 2V8M16 24V30M2 16H8M24 16H30M5 5L10 10M22 22L27 27M5 27L10 22M22 10L27 5', staff='M5 27L27 5M3 24L8 29M24 3L29 8', hook='M4 28L22 10Q29 2 22 2Q15 2 17 9', foot='M10 3L18 8 17 17 25 23 24 28H10L5 22 10 16Z', mirror='M16 2V30M3 10L11 5V15ZM29 22L21 17V27Z';
 export const techniquePaths=Object.freeze({
