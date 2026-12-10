@@ -1,5 +1,5 @@
 import {order,chapters} from './story-data.mjs';
-import {storyDay} from './story.mjs';
+import {storyDay,clearedTrials,trialRequirements} from './story.mjs';
 export const prologue='In the Liyang empire, the Jianghu is the world of wandering warriors and martial schools, where cultivation develops extraordinary strength through the practice of qi. Han Diaosi, the imperial enforcer, and Zhao Kai, an imperial prince, have fallen, but their defeat has not ended the court’s fear of Northern Liang. Xu Fengnian, heir to its army, returns to a household divided by old secrets. Jiang Ni, princess of the conquered Western Chu, has left with her loyal minister Cao Changqing; affection cannot erase the war between their families. When Western Chu families vanish along old imperial transport routes, the heir and four allies uncover a conspiracy that threatens the freedom of the entire Jianghu. An original continuation of Sword Snow Stride.';
 export const introductions=[
  'Xu Fengnian — heir to Northern Liang, once disguised as a wastrel to survive court intrigue. He avenged part of his mother Wu Su’s death, but his love for Jiang Ni, whose kingdom his father conquered, makes inherited loyalty a painful choice.',
@@ -9,6 +9,6 @@ export const introductions=[
  'Deng Tai’e — the Peach Blossom Sword God, a master who helped Xu Fengnian at Wudi City to repay Wu Su’s kindness. With that debt seemingly settled, he must decide what he owes the next generation of swordsmen.'
 ];
 export const heroIntroduction=h=>introductions[order.indexOf(h)]??'';
-export function chapterStatus(s,h){const i=order.indexOf(h);if(i<0)return null;const cleared=Math.max(0,Math.min(7,s.completed-i*7));return {cleared,day:storyDay(s,h),title:chapters[i].title,complete:cleared===7&&Object.hasOwn(s.choices,h),decision:s.pending===h};}
+export function chapterStatus(s,h){const i=order.indexOf(h);if(i<0)return null;const cleared=clearedTrials(s,h);return {cleared,day:storyDay(s,h),title:chapters[i].title,complete:cleared===7&&Object.hasOwn(s.choices,h),decision:s.pending===h,requirements:trialRequirements(s,h,cleared+1)};}
 export const choiceNotes=[["Entrust Jiang Ni with the ledger and protected names.","Let Xu Weixiong verify and share leads without exposing families.","Expose the operation publicly; agents may relocate prisoners."],["Choose a relationship on equal terms.","Remain close without committing to a relationship.","Choose independence; Ning respects your decision."],["Destroy the dangerous records; retain the reversal diagrams.","Preserve the original under supervision.","Return corrected teachings to Qingfeng after public accountability."],["Return to your family.","Help Zhao Xituan reform Longhu.","Choose your own road."],["Share evidence among the sects.","Keep evidence within your alliance.","Demand a public imperial accounting."]];
 export const decisionNote=(h,i)=>choiceNotes[order.indexOf(h)]?.[i]??'';
