@@ -1,3 +1,4 @@
+import {districtInk,inkWash} from './district-art.mjs';
 // Original vector landscape miniatures. All scenery is non-interactive and cosmetic.
 const mountain=(x,y,w,h,fill)=>`<path d="M${x} ${y}l${w*.20} ${-h*.55} ${w*.13} ${h*.10} ${w*.18} ${-h*.55} ${w*.20} ${h*.43} ${w*.12} ${-h*.12} ${w*.17} ${h*.69}Z" fill="${fill}"/><path d="M${x+w*.33} ${y-h*.45}l${w*.18} ${-h*.55} ${w*.20} ${h*.43} -${w*.11} ${-h*.08} -${w*.09} ${-h*.13} -${w*.07} ${h*.16}Z" fill="#fff" opacity=".7"/>`;
 const pine=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#242424"><path d="M-2 0V-38H2V0M0-45L-15-25H-5L-22-12H22L5-25H15Z"/></g>`;
@@ -20,4 +21,4 @@ const scenes={
 "The Shogun's Castle":mountain(0,80,240,65,'#ccc')+wall(120,97,1.65)+hall(120,73,1.05)+water(105),
 'Crimson Shrine':'<circle cx="120" cy="57" r="44" fill="none" stroke="#aaa" stroke-dasharray="2 5"/>'+hall(120,86,1.2)+[43,74,166,197].map((x,i)=>sword(x,74+i%2*16,.7)).join('')+'<path d="M12 111Q80 98 120 112T228 111" stroke="#bbb" fill="none" stroke-width="3"/>'};
 export const locationKeys=Object.freeze(Object.keys(scenes));
-export function landscapeSvg(region){if(!Object.hasOwn(scenes,region))return '';return `<svg class="location-art" viewBox="0 0 240 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="240" height="120" fill="white"/><circle cx="188" cy="23" r="13" fill="#eee"/>${scenes[region]}</svg>`;}
+export function landscapeSvg(region,place=''){if(!Object.hasOwn(scenes,region))return '';return `<svg class="location-art" viewBox="0 0 240 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="240" height="120" fill="white"/><circle cx="188" cy="23" r="13" fill="#eee"/>${scenes[region]}<g transform="scale(.25 .55)">${inkWash()}${districtInk(place)}</g></svg>`;}
