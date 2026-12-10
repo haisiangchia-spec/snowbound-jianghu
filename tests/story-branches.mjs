@@ -84,3 +84,21 @@ for(let completed=0;completed<=35;completed++){
  assert.equal(c.hongXixiang.status==='current_existence_sacrificed',completed>=26);
  assert.equal(c.xuansu.status==='imprint_dispersed_host_freed',completed>=28);
 }
+
+// Faction identity must remain stable across alternative route slots and match narrative boss names.
+const {encounterFaction,narrativeEnemy,narrativeBoss,trialDuel}=await import('../ui/narrative-enemies.mjs');
+const {encounterStakes,nonlethalActor}=await import('../ui/story-context.mjs');
+const {storyBoss}=await import('../ui/story.mjs');
+const {enemyKinds}=await import('../engine/enemy-ai.mjs');
+let identityChecks=0;
+for(const hero of order)for(let day=1;day<=7;day++)for(const region of regionIds){
+ const run={hero,day,region,boss:null,level:1,history:[]};
+ assert(encounterFaction(run)?.name);
+ for(const kind of enemyKinds)assert(narrativeEnemy(run,{kind,side:'enemy'}),kind);
+ for(const kind of bossIds){const r={...run,boss:kind};assert.equal(narrativeEnemy(r,{kind,boss:true,side:'enemy'}),storyBoss(hero,day,kind,region,1));}
+ assert.equal(narrativeBoss({...run,boss:'shogun'}),chapters[order.indexOf(hero)].trials[day-1][3]);
+ if(region!=='Crimson Shrine'&&trialDuel(run))assert(nonlethalActor(run,{kind:'ashigaru',side:'enemy'}));
+ assert.equal(encounterStakes({...run,boss:'corrupted_soul'}).mode,'hostile');
+ identityChecks++;
+}
+console.log(JSON.stringify({identityChecks,status:'pass'}));
