@@ -24,6 +24,6 @@ const scenes={
 export const locationKeys=Object.freeze(Object.keys(scenes));
 function legacyLandscapeSvg(region,place=''){if(!Object.hasOwn(scenes,region))return '';return `<svg class="location-art" viewBox="0 0 240 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="240" height="120" fill="white"/><circle cx="188" cy="23" r="13" fill="#eee"/>${scenes[region]}<g transform="scale(.25 .55)">${inkWash()}${districtInk(place)}</g></svg>`;}
 
-export function landscapeSvg(region,place=''){const key=landscapeKey(region,place);return '<img class="location-art" src="'+landscapeUrl(key)+'" width="1728" height="864" decoding="async" alt="" aria-hidden="true">';}
+export function landscapeSvg(region,place=''){const key=landscapeKey(region,place);return '<img class="location-art" src="'+landscapeUrl(key)+'" width="1728" height="864" loading="lazy" decoding="async" alt="" aria-hidden="true">';}
 
-export function narrativeLandscape(region,place=''){const key=landscapeKey(region,place);return landscapeSvg(region,place)+landscapeDetail(key);}
+export function narrativeLandscape(region,place=''){const key=landscapeKey(region,place);return landscapeSvg(region,place).replace('loading="lazy"','loading="eager" fetchpriority="high"')+landscapeDetail(key);}
