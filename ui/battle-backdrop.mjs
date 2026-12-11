@@ -1,3 +1,4 @@
+import {landscapeKey,landscapeUrl,landscapeMotion} from './landscape-assets.mjs';
 import {districtInk,inkWash,districtStyle} from './district-art.mjs';
 // Decorative ink sketches only: no combat actors, targets, or hitboxes.
 const ids=['Bamboo Grove','Whispering Caves','Hibiku Wastelands','Moonlit Port','Spirit Gateway','Forsaken Grounds','Hot Springs','Theatre of Illusions',"Hideyoshi's Keep","Nobunaga's Fortress","Ieyasu's Garden","The Shogun's Castle",'Crimson Shrine'];
@@ -34,7 +35,9 @@ const scenes={
  city:[roof(0,45,150)+roof(110,60,135)+roof(695,40,185)+roof(820,65,140)+path('M0 160H245M690 160H960'),lantern],
  vault:[path('M0 171V54L55 15 135 8 215 46V171M695 171V48L770 7 890 15 960 60V171M25 170V74L78 40 150 57V170M750 170V78L815 41 905 70V170M802 65H835')+rocks,lantern]
 };
-export function battleBackdrop(region,place){
+function legacyBattleBackdrop(region,place){
  const key=sceneProfile(region,place),[sketch,motion]=scenes[key];
  return '<div class="battle-backdrop" data-scene="'+key+'" aria-hidden="true"><svg viewBox="0 0 960 210" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g class="ink-sketch" fill="none" stroke="#222" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+inkWash()+sketch+districtInk(place)+motion+'</g></svg><div class="battle-wash"></div></div>';
 }
+
+export function battleBackdrop(region,place){const key=landscapeKey(region,place);return '<div class="battle-backdrop painted-backdrop" data-scene="'+sceneProfile(region,place)+'" data-landscape="'+key+'" aria-hidden="true"><img class="combat-landscape" src="'+landscapeUrl(key,true)+'" width="940" height="310" alt=""><div class="landscape-weather" data-weather="'+landscapeMotion(key)+'"></div><div class="battle-wash"></div></div>';}
