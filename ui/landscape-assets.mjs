@@ -37,3 +37,35 @@ export function landscapeUrl(key,combat=false){return new URL('./assets/landscap
 const snow=new Set(['northern-garrison','northern-grassland','northern-liang-residence','western-chu-camp']);
 const water=new Set(['coastal-relay','shangyin-academy','tingchao-pavilion']);
 export function landscapeMotion(key){return snow.has(key)?'snow':key==='great-snowfield'?'rain':water.has(key)?'mist':key==='reed-marsh'?'wind':'none';}
+
+ // Coordinates refer to the full 2:1 narrative master; combat uses its top crop.
+ const details={
+ 'ancestral-sanctuary':['smoke',49,58],
+ 'jingcheng-study':['smoke',35,65],
+ 'library':['smoke',20,64],
+ 'sword-forge':['fire',17,47],
+ 'research-compound':['smoke',69,48],
+ 'prison':['fire',40,24],
+ 'handler-estate':['smoke',14,57],
+ 'apothecary':['lantern',30,35],
+ 'marketplace':['lantern',20,37],
+ 'courier-station':['lantern',29,43],
+ 'imperial-headquarters':['fire',42,68],
+ 'longhu':['smoke',76,65],
+ 'coastal-relay':['ripples',78,72],
+ 'shangyin-academy':['ripples',64,85],
+ 'tingchao-pavilion':['ripples',74,81],
+ 'reed-marsh':['leaves',28,37],
+ 'wudang':['leaves',12,22],
+ 'wu-sword-tomb':['leaves',27,12],
+ 'manual-collector-estate':['mist',65,40],
+ 'martial-emperor-city':['leaves',20,12]
+ };
+ export function landscapeDetail(key,combat=false){
+ const d=details[key];if(!d)return '';
+ const [kind,x,y]=d;
+ // Combat assets crop the top 66% of the master. Never animate within the white band.
+ const top=combat?y/0.66:y;
+ if(combat&&top>42)return '';
+ return '<span aria-hidden="true" class="landscape-detail detail-'+kind+'" style="--detail-x:'+x+'%;--detail-y:'+top+'%"></span>';
+ }
