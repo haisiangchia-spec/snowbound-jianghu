@@ -4,13 +4,15 @@ import {mkdir} from 'node:fs/promises';
 import {routeDistricts} from '../ui/story-routes.mjs';
 import {districtStyle,districtInk} from '../ui/district-art.mjs';
 import {landscapeSvg,locationKeys} from '../ui/location-art.mjs';
+import {landscapeKey,landscapeUrl} from '../ui/landscape-assets.mjs';
 import {battleBackdrop} from '../ui/battle-backdrop.mjs';
 import {heroColours,accentPixel} from '../ui/hero-colours.mjs';
 for(const district of routeDistricts.flat())for(const region of locationKeys){
  const place=district+' — Outer Road';
  assert(districtStyle(place));assert(districtInk(place).includes('data-district'));
- assert(landscapeSvg(region,place).includes('district-ink'));
- assert(battleBackdrop(region,place).includes('district-ink'));
+ const key=landscapeKey(region,place);
+ assert(landscapeSvg(region,place).includes(landscapeUrl(key)));
+ assert(battleBackdrop(region,place).includes(landscapeUrl(key,true)));
 }
 for(const h of Object.keys(heroColours)){assert.deepEqual(accentPixel(h,20,.5),[20,20,20]);assert.deepEqual(accentPixel(h,135,.1),[135,135,135]);assert(new Set(accentPixel(h,135,.6)).size>1);}
 import {profiles} from '../ui/journal.mjs';
@@ -30,6 +32,18 @@ try{
 for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:844,height:390}]){
  const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto('http://127.0.0.1:8765/');
+ const landscapeFiles=(await readdir('ui/assets/landscapes')).filter(f=>f.endsWith('.webp'));
+ assert.equal(landscapeFiles.length,50);
+ const art=await page.evaluate(async files=>{
+  const results=[];
+  for(const file of files){
+   const img=new Image();img.src='./ui/assets/landscapes/'+file;await img.decode();
+   const combat=file.endsWith('-combat.webp');let white=true,gray=true;
+   if(combat){const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);const d=ctx.getImageData(0,0,canvas.width,canvas.height).data;for(let i=0;i<d.length;i+=4){if(d[i]!==d[i+1]||d[i]!==d[i+2])gray=false;if(i/4>=canvas.width*(canvas.height-158)&&(d[i]!==255||d[i+1]!==255||d[i+2]!==255))white=false;}}
+   results.push({file,w:img.naturalWidth,h:img.naturalHeight,combat,white,gray});
+  }return results;
+ },landscapeFiles);
+ for(const x of art){assert.equal(x.w,x.combat?940:1728,x.file);assert.equal(x.h,x.combat?310:864,x.file);assert(x.white&&x.gray,x.file+' pixel validation');}
  const decoded=await page.evaluate(async ids=>Promise.all(ids.map(async id=>{const img=new Image();img.src='./ui/assets/portraits/'+id+'.webp';await img.decode();return {id,w:img.naturalWidth,h:img.naturalHeight};})),portraitIds);
  assert(decoded.every(p=>p.w>0&&p.h>0),'All 25 portraits must decode');await page.locator('[data-journal]').first().waitFor();
  const check=async()=>{
@@ -70,9 +84,15 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:844
  }
  assert(await page.locator('.story-scene').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'narrative overflow');
 
+ const narrative=page.locator('.scene-landscape img');await narrative.evaluate(el=>el.decode());
+ const master=await narrative.getAttribute('src');
+ await page.screenshot({path:'test-results/landscape-narrative-'+viewport.width+'.png'});
  await page.locator('[data-enter-battle]').click();await page.locator('.field').waitFor();
  assert.equal(await page.locator('[data-journal]').count(),0);
- assert(await page.locator('.field .battle-backdrop .district-ink').count());
+ const combat=page.locator('.field .combat-landscape');await combat.evaluate(el=>el.decode());
+ assert.equal(await combat.getAttribute('src'),master.replace('.webp','-combat.webp'));
+ assert(await page.locator('.field').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'combat overflow');
+ assert(await combat.evaluate(el=>getComputedStyle(el).filter.includes('grayscale')));
  await page.screenshot({path:'test-results/district-combat-'+viewport.width+'.png'});
  assert.deepEqual(errors,[]);console.log(JSON.stringify({viewport,journal:'pass',district:'pass'}));await page.close();
 }
