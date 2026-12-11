@@ -232,3 +232,6 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 @keyframes painted-ripple{0%,100%{transform:translate(-50%,-50%) scaleX(.65);opacity:0}50%{transform:translate(-50%,-50%) scaleX(1.2);opacity:.6}}
 @keyframes painted-drift{0%,100%{transform:translate(-60%,-50%);opacity:.15}50%{transform:translate(-35%,-65%);opacity:.55}}
 @media(prefers-reduced-motion:reduce){.landscape-detail{animation:none!important;display:none}}
+
+/* Preserve the baked-in fade; only protect the grounded sprite band. */
+.painted-backdrop>.battle-wash{background:linear-gradient(to bottom,transparent 0%,transparent max(0px,calc(100% - var(--combat-white-band) - 24px)),#fff calc(100% - var(--combat-white-band)),#fff 100%)}
