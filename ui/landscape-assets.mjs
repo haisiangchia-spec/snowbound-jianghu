@@ -14,9 +14,9 @@ const groups={
 'library':['Manuscript School','Correspondence Archive','Covenant Archive'],
 'jingcheng-study':['Jingcheng’s Study Grounds','Mount Hui Estate'],
 'great-snowfield':['Great Snowfield Estate'],
-'longhu':['Longhu Foothills','Longhu Examination Grounds','Longhu Restricted Precinct'],
+'longhu':['Longhu Mountain','Mount Longhu','Longhu Foothills','Longhu Examination Grounds','Longhu Restricted Precinct'],
 'ancestral-sanctuary':['Celestial Passage Grounds','Longhu Ancestral Grounds'],
-'northern-grassland':['Northern Envoy’s Camp'],
+'northern-grassland':['Northern Envoy’s Camp','Northern Liang Outskirts'],
 'coastal-relay':['Coastal Relay Grounds'],
 'sword-forge':['Thirteenth Sword Forge Grounds'],
 'martial-emperor-city':['Martial Emperor City'],
@@ -69,3 +69,8 @@ export function landscapeMotion(key){return snow.has(key)?'snow':key==='great-sn
  if(combat&&top>42)return '';
  return '<span aria-hidden="true" class="landscape-detail detail-'+kind+'" style="--detail-x:'+x+'%;--detail-y:'+top+'%"></span>';
  }
+
+// Finale artwork follows the narrative focus, with branch-specific epilogues.
+const finalePlaces=['Tingchao Pavilion','Imperial Headquarters','Longhu Mountain','Martial Emperor City','Northern Liang Outskirts'];
+const epiloguePlaces={wanderer:['Western Chu Camp','Northern Liang Prince’s Residence','Courier Station'],ronin:['River Estate','River Estate','Courier Station'],shadow:['Handler’s Estate','Correspondence Archive','Manuscript School'],jujitsuka:['Northern Liang Prince’s Residence','Longhu Mountain','Northern Liang Outskirts'],chain_master:['Wu Sword Tomb','Tingchao Pavilion','Imperial Headquarters']};
+export function finaleLandscapePlace(index,hero,choice){return hero?epiloguePlaces[hero]?.[choice]??'Tingchao Pavilion':finalePlaces[index]??'Tingchao Pavilion';}
