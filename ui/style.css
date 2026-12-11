@@ -217,3 +217,18 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 @keyframes landscape-rain{to{background-position:40px 110px}}
 @keyframes landscape-mist{0%,100%{background-position:0 0;opacity:.3}50%{background-position:100% 0;opacity:.7}}
 @media(prefers-reduced-motion:reduce){.landscape-weather{animation:none!important}}
+
+/* Localized, noninteractive accents. Narrative retains colour; combat stays achromatic. */
+.scene-landscape{position:relative}
+.landscape-detail{position:absolute;left:var(--detail-x);top:var(--detail-y);width:8%;height:12%;pointer-events:none;transform:translate(-50%,-50%);z-index:1}
+.detail-smoke{width:5%;height:13%;background:radial-gradient(ellipse,#e5e0d659,transparent 70%);filter:blur(3px);animation:painted-smoke 5s ease-out infinite}
+.detail-fire,.detail-lantern{width:6%;height:9%;background:radial-gradient(ellipse,#ffd5a24d,transparent 70%);animation:painted-glow 2.7s ease-in-out infinite alternate}
+.detail-ripples{width:11%;height:3%;border-radius:50%;border-top:1px solid #fff5;border-bottom:1px solid #fff3;animation:painted-ripple 6s ease-in-out infinite}
+.detail-leaves{width:12%;height:9%;background:radial-gradient(ellipse,#e0dcc52b,transparent 70%);animation:painted-drift 8s ease-in-out infinite}
+.detail-mist{width:25%;height:12%;background:radial-gradient(ellipse,#fff5,transparent 70%);animation:painted-drift 12s ease-in-out infinite}
+.painted-backdrop .landscape-detail{filter:grayscale(1);opacity:.45}
+@keyframes painted-smoke{0%{transform:translate(-50%,-10%) scale(.6);opacity:0}30%{opacity:.65}100%{transform:translate(-15%,-100%) scale(1.6);opacity:0}}
+@keyframes painted-glow{0%,40%{opacity:.25}25%,75%{opacity:.75}100%{opacity:.4}}
+@keyframes painted-ripple{0%,100%{transform:translate(-50%,-50%) scaleX(.65);opacity:0}50%{transform:translate(-50%,-50%) scaleX(1.2);opacity:.6}}
+@keyframes painted-drift{0%,100%{transform:translate(-60%,-50%);opacity:.15}50%{transform:translate(-35%,-65%);opacity:.55}}
+@media(prefers-reduced-motion:reduce){.landscape-detail{animation:none!important;display:none}}
