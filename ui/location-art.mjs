@@ -1,4 +1,4 @@
-import {landscapeKey,landscapeUrl,landscapeMotion} from './landscape-assets.mjs';
+import {landscapeKey,landscapeUrl,landscapeMotion,landscapeDetail} from './landscape-assets.mjs';
 import {districtInk,inkWash} from './district-art.mjs';
 // Original vector landscape miniatures. All scenery is non-interactive and cosmetic.
 const mountain=(x,y,w,h,fill)=>`<path d="M${x} ${y}l${w*.20} ${-h*.55} ${w*.13} ${h*.10} ${w*.18} ${-h*.55} ${w*.20} ${h*.43} ${w*.12} ${-h*.12} ${w*.17} ${h*.69}Z" fill="${fill}"/><path d="M${x+w*.33} ${y-h*.45}l${w*.18} ${-h*.55} ${w*.20} ${h*.43} -${w*.11} ${-h*.08} -${w*.09} ${-h*.13} -${w*.07} ${h*.16}Z" fill="#fff" opacity=".7"/>`;
@@ -25,3 +25,5 @@ export const locationKeys=Object.freeze(Object.keys(scenes));
 function legacyLandscapeSvg(region,place=''){if(!Object.hasOwn(scenes,region))return '';return `<svg class="location-art" viewBox="0 0 240 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="240" height="120" fill="white"/><circle cx="188" cy="23" r="13" fill="#eee"/>${scenes[region]}<g transform="scale(.25 .55)">${inkWash()}${districtInk(place)}</g></svg>`;}
 
 export function landscapeSvg(region,place=''){const key=landscapeKey(region,place);return '<img class="location-art" src="'+landscapeUrl(key)+'" width="1728" height="864" decoding="async" alt="" aria-hidden="true">';}
+
+export function narrativeLandscape(region,place=''){const key=landscapeKey(region,place);return landscapeSvg(region,place)+landscapeDetail(key);}
