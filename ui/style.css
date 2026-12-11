@@ -201,3 +201,19 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 .battle-backdrop>img,.battle-backdrop>.combat-landscape{display:block;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none}
 .battle-backdrop>.battle-wash{background:linear-gradient(to bottom,rgba(255,255,255,0) 0%,rgba(255,255,255,.18) 12%,#fff calc(100% - var(--combat-white-band)),#fff 100%)}
 @media(max-width:600px){.field>.battle-backdrop{--combat-white-band:137px}}
+
+/* Painted landscapes: pre-faded combat assets retain their full composition.
+   Shared white band remains a responsive safeguard. */
+.painted-backdrop>.combat-landscape{object-fit:fill;opacity:1}
+.painted-backdrop>.battle-wash{z-index:2;background:linear-gradient(to bottom,transparent 8%,#fff0 12%,#fff calc(100% - var(--combat-white-band)),#fff 100%)}
+.scene-landscape{max-width:none;aspect-ratio:2/1}
+.scene-landscape img.location-art{aspect-ratio:2/1;object-fit:cover}
+.landscape-weather{position:absolute;inset:0 0 var(--combat-white-band) 0;z-index:1;overflow:hidden;pointer-events:none}
+.landscape-weather[data-weather="snow"]{background-image:radial-gradient(circle,#aaa8 1px,transparent 1.8px),radial-gradient(circle,#bbb8 .7px,transparent 1.5px);background-size:71px 53px,113px 89px;animation:landscape-snow 14s linear infinite}
+.landscape-weather[data-weather="rain"]{background:repeating-linear-gradient(110deg,transparent 0 22px,#8882 23px,transparent 24px 40px);animation:landscape-rain 3s linear infinite}
+.landscape-weather[data-weather="mist"]{background:linear-gradient(100deg,transparent,#fff5,transparent);background-size:200% 100%;animation:landscape-mist 18s ease-in-out infinite}
+.landscape-weather[data-weather="wind"]{background:radial-gradient(ellipse at 20% 75%,#fff4,transparent 50%);animation:landscape-mist 12s ease-in-out infinite}
+@keyframes landscape-snow{to{background-position:71px 106px,113px 178px}}
+@keyframes landscape-rain{to{background-position:40px 110px}}
+@keyframes landscape-mist{0%,100%{background-position:0 0;opacity:.3}50%{background-position:100% 0;opacity:.7}}
+@media(prefers-reduced-motion:reduce){.landscape-weather{animation:none!important}}
