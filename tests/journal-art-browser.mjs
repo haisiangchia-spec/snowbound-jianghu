@@ -46,6 +46,31 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:844
  for(const x of art){assert.equal(x.w,x.combat?940:1728,x.file);assert.equal(x.h,x.combat?310:864,x.file);assert(x.white&&x.gray,x.file+' pixel validation');}
  const decoded=await page.evaluate(async ids=>Promise.all(ids.map(async id=>{const img=new Image();img.src='./ui/assets/portraits/'+id+'.webp';await img.decode();return {id,w:img.naturalWidth,h:img.naturalHeight};})),portraitIds);
  assert(decoded.every(p=>p.w>0&&p.h>0),'All 25 portraits must decode');await page.locator('[data-journal]').first().waitFor();
+ if(viewport.width===1280){
+  const audit=await browser.newPage({viewport:{width:1280,height:950}});
+  await audit.goto('http://127.0.0.1:8765/');
+  await audit.evaluate(async()=>{
+   const {spriteArt}=await import('/ui/sprite-art.mjs');
+   const {prepareIdleColours,colourIdle,heroColours}=await import('/ui/hero-colours.mjs');
+   const {poseReady,poseNames,poseSource}=await import('/ui/pose-art.mjs');
+   await Promise.all([prepareIdleColours(spriteArt),poseReady]);
+   const ids=Object.keys(heroColours);
+   const panel=document.createElement('div');
+   panel.style.cssText='background:white;color:#222;padding:20px;font:16px sans-serif;display:grid;gap:12px';
+   for(const id of ids){
+    const row=document.createElement('section');row.style.cssText='display:flex;align-items:center;gap:10px;border-bottom:1px solid #bbb;padding:4px';
+    const label=document.createElement('strong');label.textContent=id;label.style.width='120px';row.append(label);
+    for(const [name,src] of [['portrait','./ui/assets/portraits/'+id+'.webp'],['idle',colourIdle[id]??spriteArt[id]],...poseNames.map(p=>[p,poseSource(id,p)])]){
+     if(!src)throw Error('Missing '+id+' '+name);
+     const fig=document.createElement('figure');fig.style.cssText='margin:0;width:150px;text-align:center';
+     const img=new Image();img.src=src;await img.decode();img.style.cssText='width:145px;height:145px;object-fit:contain;image-rendering:'+ (name==='portrait'?'auto':'pixelated');
+     const caption=document.createElement('figcaption');caption.textContent=name;fig.append(img,caption);row.append(fig);
+    }panel.append(row);
+   }
+   document.body.replaceChildren(panel);
+  });
+  await audit.screenshot({path:'test-results/hero-portrait-pose-comparison.png',fullPage:true});await audit.close();
+ }
  const check=async()=>{
   const before=await page.evaluate(()=>({save:JSON.stringify(localStorage),game:document.querySelector('#game').innerHTML}));
   await page.locator('[data-journal]').first().click();const dialog=page.locator('#jianghu-journal');await dialog.waitFor();
