@@ -235,3 +235,11 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 
 /* Preserve the baked-in fade; only protect the grounded sprite band. */
 .painted-backdrop>.battle-wash{background:linear-gradient(to bottom,transparent 0%,transparent max(0px,calc(100% - var(--combat-white-band) - 24px)),#fff calc(100% - var(--combat-white-band)),#fff 100%)}
+
+
+/* Wide refined PNG frames: fixed body height, no per-pose shrinking. */
+.sprite.wuxia-sprite.refined-sprite{width:137.6px;max-width:none;height:86px;object-fit:contain;image-rendering:auto;vertical-align:bottom}
+.actor>button[data-info]>.refined-sprite{display:block;margin-inline:calc((100% - 137.6px)/2)}
+.actor>.choreo-pose.refined-sprite{margin:0}
+.campaign-grid article .sprite.wuxia-sprite.refined-sprite{width:136px;height:85px;max-width:100%}
+@media(max-width:600px){.sprite.wuxia-sprite.refined-sprite{width:104px;height:65px}.actor>button[data-info]>.refined-sprite{margin-inline:calc((100% - 104px)/2)}}

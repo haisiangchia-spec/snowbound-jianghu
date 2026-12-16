@@ -1,11 +1,13 @@
+import {refinedHeroSource,refinedReady} from './refined-art.mjs';
 import {posePixels} from './pose-data.mjs';
 // 64×60 transparent frames are rendered into the same 160×150 coordinate space as the original art.
 // Four poses per character; the original side sprite remains the idle/default fallback.
 export const poseNames=Object.freeze(['front','ready','attack','air']);
 import {accentPixel} from './hero-colours.mjs';
 const palette=[null,20,72,135,194,245], art=new Map();
-export const poseSource=(hero,pose)=>art.get(hero)?.[pose]??null;
+export const poseSource=(hero,pose)=>refinedHeroSource(hero,pose)??art.get(hero)?.[pose]??null;
 export const poseReady=(async()=>{
+ await refinedReady;
  if(typeof document==='undefined'||typeof DecompressionStream==='undefined')return false;
  for(const [hero,encoded] of Object.entries(posePixels)){
   try{
@@ -43,3 +45,4 @@ export function playerAttackPose(hero,tile,mechanic){
  if(hero==='chain_master'&&['meteor_hammer','chakram','lightning','earth_impale','blazing_suisei','arrow','crossbow','kunai','shuriken','mon','grappling_hook','ki_push'].includes(tile))return 'ready';
  return 'attack';
 }
+

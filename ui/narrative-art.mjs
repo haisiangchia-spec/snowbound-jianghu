@@ -1,3 +1,4 @@
+import {refinedEnemySource} from './refined-art.mjs';
 // Narrative SVG sprites: consistent 200x172 canvas, transparent background and shared foot line.
 // Original stylised game artwork, not likenesses of television actors.
 import {encounterFaction} from './narrative-enemies.mjs';
@@ -119,8 +120,10 @@ function draw(profile){
 }
 export function narrativeSpriteSource(run,a,pose='idle'){
  const profile=narrativeSpriteProfile(run,a);if(!profile)return null;
+ const refined=refinedEnemySource(profile,pose);if(refined)return refined;
  profile.pose=pose;
  const key=profile.key+':'+(profile.phase??1)+':'+pose;
  if(!cache.has(key))cache.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(draw(profile)));
  return cache.get(key);
 }
+
