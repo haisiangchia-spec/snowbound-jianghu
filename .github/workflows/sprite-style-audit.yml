@@ -15,6 +15,56 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
+      - run: python -m pip install pillow numpy
+      - name: Measure and preview selective colour correction
+        run: |
+          mkdir -p sprite-audit
+          python <<'PY'
+          from PIL import Image, ImageDraw
+          import numpy as np
+          from pathlib import Path
+          import json
+          root=Path('ui/assets/refined')
+          heroes={'wanderer','ronin','shadow','jujitsuka','chain_master'}
+          files=sorted(root.glob('*.png'))
+          def metrics(im):
+              a=np.asarray(im.convert('RGBA'))
+              rgb=a[:,:,:3].astype(float)/255
+              chroma=rgb.max(2)-rgb.min(2)
+              mask=a[:,:,3]>=128
+              return float(chroma[mask].mean()),float((chroma[mask]>.18).mean())
+          ref=[metrics(Image.open(p)) for p in files if p.stem.rsplit('-',1)[0] in heroes]
+          target=np.percentile(ref,90,axis=0)
+          groups={}
+          for p in files:
+              groups.setdefault(p.stem.rsplit('-',1)[0],[]).append(p)
+          report=[]
+          previews=Path('sprite-audit/corrected');previews.mkdir(exist_ok=True)
+          rows=[]
+          for key,paths in groups.items():
+              vals=np.array([metrics(Image.open(p)) for p in paths])
+              avg=vals.mean(0)
+              factor=1.0 if key in heroes or (avg<=target*1.15).all() else max(.25,min(1.,target[0]/max(avg[0],1e-6)))
+              for p in paths:
+                  im=Image.open(p).convert('RGBA')
+                  a=np.array(im)
+                  rgb=a[:,:,:3].astype(float)
+                  gray=(rgb*np.array([.2126,.7152,.0722])).sum(2,keepdims=True)
+                  if factor<1:
+                      a[:,:,:3]=np.rint(gray+(rgb-gray)*factor).clip(0,255).astype('uint8')
+                  out=Image.fromarray(a)
+                  if factor<1:out.save(previews/p.name)
+                  if p.stem.endswith('-idle'):rows.append((key,im,out,factor))
+              report.append(dict(key=key,mean_chroma=float(avg[0]),colored_fraction=float(avg[1]),factor=float(factor)))
+          sheet=Image.new('RGB',(960,110*len(rows)),'white');d=ImageDraw.Draw(sheet)
+          for i,(key,before,after,factor) in enumerate(rows):
+              y=i*110
+              d.text((8,y+8),f'{key} | factor {factor:.2f}',fill='black')
+              for x,im in [(280,before),(620,after)]:
+                  im.thumbnail((320,105));sheet.paste(im,(x,y),im)
+          sheet.save('sprite-audit/colour-comparison.png')
+          Path('sprite-audit/colour-metrics.json').write_text(json.dumps(dict(hero_reference=target.tolist(),groups=report),indent=2))
+          PY
       - name: Render original game sprites without altering them
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/sprites-http.log 2>&1 &
