@@ -1,5 +1,5 @@
 import {techniqueCue} from './soundscape.mjs';
-import {poseSource,playerAttackPose} from './pose-art.mjs';
+import {poseSource,playerAttackPose} from './pose-art.mjs?v=refined-2';
 // Presentation only: chronological traces from the resolved turn, never changes battle state.
 import {reskin,techniqueName} from './reskin.mjs';
 export const chineseTechniques=reskin.tileChinese;
@@ -10,7 +10,7 @@ const qi=new Set(['ki_push','tanegashima','lightning','blazing_suisei','earth_im
 export const martialStyles=Object.freeze({
  wanderer:'adaptive',ronin:'spear',shadow:'twin-blade',jujitsuka:'dragon-elephant',chain_master:'sword-god'
 });
-import {spriteSource} from './wuxia-art.mjs';
+import {spriteSource} from './wuxia-art.mjs?v=refined-2';
 const sceneEvents=new Set(['status','shield_gain','spawn','wave_spawn','death','revive','boss_phase','rise','frozen_skip','hazard_hit','hazard_heal']);
 const movement=new Set(['move','displace','swap','relocate']);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

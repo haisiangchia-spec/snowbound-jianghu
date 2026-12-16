@@ -1,5 +1,5 @@
 import {refinedHeroSource} from './refined-art.mjs';
-import {narrativeSpriteSource} from './narrative-art.mjs';
+import {narrativeSpriteSource} from './narrative-art.mjs?v=refined-2';
 import {enemySpriteArt} from './enemy-art.mjs';
 import {spriteArt} from './sprite-art.mjs';
 import {colourIdle,prepareIdleColours} from './hero-colours.mjs';

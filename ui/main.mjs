@@ -1,5 +1,5 @@
 import {primer,visibleProfiles,factions,journalLocations,journalChronicle} from './journal.mjs';
-import {narrativeSpriteSource,narrativeSpriteProfile} from './narrative-art.mjs';
+import {narrativeSpriteSource,narrativeSpriteProfile} from './narrative-art.mjs?v=refined-2';
 import {enemyTechnique} from './enemy-techniques.mjs';
 import {narrativeEnemy,encounterFaction} from './narrative-enemies.mjs';
 import {shopSkills} from '../engine/shop-data.mjs';
@@ -7,8 +7,8 @@ import {buySkill} from '../engine/skills.mjs';
 import {battleBackdrop} from './battle-backdrop.mjs';
 import {musicProfile} from './music.mjs';
 import {createSoundscape,audioLevels,audioDefaults,ambienceProfile} from './soundscape.mjs';
-import {playChoreography} from './battle-choreography.mjs';
-import {poseReady,poseSource} from './pose-art.mjs';
+import {playChoreography} from './battle-choreography.mjs?v=refined-2';
+import {poseReady,poseSource} from './pose-art.mjs?v=refined-2';
 import {prologue,heroIntroduction,chapterStatus,decisionNote} from "./story-presentation.mjs";
 import {purchasePermanent,canPurchasePermanent,purchasePolicy,permanentPrice} from './economy-policy.mjs';
 import {readSave,writeSave,SAVE_KEY} from './save.mjs';
@@ -19,7 +19,7 @@ import {newlyAvailable,correspondence,clearedTrials,trialRequirements,newStory,s
 import {landscapeSvg,narrativeLandscape} from "./location-art.mjs";
 import {finaleLandscapePlace} from "./landscape-assets.mjs";
 import {cultivationPaths} from "./cultivation-art.mjs";
-import {idleColoursReady,spriteSource,facingClass,techniquePaths} from "./wuxia-art.mjs";
+import {idleColoursReady,spriteSource,facingClass,techniquePaths} from "./wuxia-art.mjs?v=refined-2";
 import {reskin,displayName,techniqueName,actorName as baseActorName} from "./reskin.mjs";
 import {createBattle} from '../engine/combat.mjs';
 import {startWaveEncounter,stepEncounter} from '../engine/encounters.mjs';
