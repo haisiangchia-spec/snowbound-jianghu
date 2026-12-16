@@ -131,7 +131,31 @@ assert.equal(narrativeSpriteProfile({hero:'jujitsuka',day:7},bossArt).key,'xuans
 assert.equal(narrativeSpriteProfile({hero:'chain_master',day:7},bossArt).key,'wang');
 assert.notEqual(narrativeSpriteSource({hero:'wanderer',day:1},bossArt),narrativeSpriteSource({hero:'wanderer',day:7},bossArt));
 let artChecks=0;
-for(const hero of order)for(let day=1;day<=7;day++)for(const kind of enemyKinds){const src=narrativeSpriteSource({hero,day},{kind,side:'enemy'});assert(src?.startsWith('data:image/svg+xml'));assert(decodeURIComponent(src).includes('viewBox="0 0 200 172"'));artChecks++;}
+// Refined PNGs and legacy SVGs are both supported; verify real files, not just URLs.
+const {readFileSync}=await import('node:fs');
+function verifyArt(src){
+ assert(src,'Missing narrative sprite');
+ if(src.startsWith('data:image/svg+xml')){
+  assert(decodeURIComponent(src).includes('viewBox="0 0 200 172"'));
+ }else{
+  const url=new URL(src);
+  assert.equal(url.protocol,'file:');
+  assert(/\/ui\/assets\/refined\/[^/]+\.png$/.test(url.pathname),url.href);
+  const bytes=readFileSync(url);
+  assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(bytes.readUInt32BE(16),480);
+  assert.equal(bytes.readUInt32BE(20),300);
+  assert.equal(bytes[25],6,'Expected RGBA PNG');
+ }
+}
+for(const hero of order)for(let day=1;day<=7;day++)for(const kind of enemyKinds){
+ for(const pose of ['idle','front','ready','attack','air']){
+  verifyArt(narrativeSpriteSource({hero,day},{kind,side:'enemy'},pose));artChecks++;
+ }
+}
+for(const hero of order) for(let day=1;day<=7;day++)for(const pose of ['idle','front','ready','attack','air']){
+ verifyArt(narrativeSpriteSource({hero,day},bossArt,pose));artChecks++;
+}
 console.log(JSON.stringify({artChecks,status:'pass'}));
 
 // Enumerate actual engine routes, rather than merely independent region slots.
