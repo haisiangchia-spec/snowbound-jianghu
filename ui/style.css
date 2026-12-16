@@ -254,3 +254,10 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 button[aria-disabled="true"]:not(.tile){opacity:.45;cursor:not-allowed}
 #detail{white-space:pre-line}
 @media(any-pointer:coarse){#game :is([data-preview],[data-action],[data-campaign],[data-remove],[data-reorder]){-webkit-touch-callout:none;user-select:none;touch-action:pan-y}}
+
+/* Sprite stature calibration (2026-12): Beiliang Spear Vanguard is slightly
+   shorter than Xu Fengnian in the shared refined frame. Scale the artwork,
+   not its layout box, so feet, intent cards and hitboxes stay aligned.
+   Match every pose by filename; preserve horizontal facing on left turns. */
+body[data-screen="battle"] .actor .sprite.wuxia-sprite.refined-sprite[src*="/spear-vanguard-"]{transform-origin:center bottom;transform:scale(1.07)}
+body[data-screen="battle"] .actor .sprite.wuxia-sprite.refined-sprite.left[src*="/spear-vanguard-"]{transform:scale(-1.07,1.07)}
