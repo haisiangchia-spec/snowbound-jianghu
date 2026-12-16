@@ -1,0 +1,55 @@
+name: Frontend visual capture
+on:
+  push:
+    paths:
+      - 'ui/**'
+      - 'index.html'
+      - '.github/workflows/frontend-visual-capture.yml'
+  workflow_dispatch:
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Capture frontend at desktop and mobile sizes
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/jianghu-server.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import {mkdirSync,writeFileSync} from 'node:fs';
+          mkdirSync('visual-capture',{recursive:true});
+          const browser=await chromium.launch({headless:true});
+          for(const [label,width,height] of [['desktop',1365,900],['mobile',390,844]]){
+            const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+            const errors=[];
+            page.on('pageerror',e=>errors.push(String(e)));
+            await page.goto('http://127.0.0.1:8000/',{waitUntil:'networkidle'});
+            await page.screenshot({path:'visual-capture/'+label+'-home.png',fullPage:true});
+            const training=page.locator('.training-tools');
+            if(await training.count()){
+              await training.evaluate(el=>{el.style.display='block';el.open=true;});
+              await page.screenshot({path:'visual-capture/'+label+'-training.png',fullPage:true});
+              const reset=page.locator('#reset');
+              if(await reset.count()){
+                await reset.click();
+                await page.waitForTimeout(1200);
+                await page.screenshot({path:'visual-capture/'+label+'-battle.png',fullPage:true});
+              }
+            }
+            writeFileSync('visual-capture/'+label+'-errors.json',JSON.stringify(errors,null,2));
+            await page.close();
+          }
+          await browser.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-visual-capture
+          path: visual-capture/
+          retention-days: 14
