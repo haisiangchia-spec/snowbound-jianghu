@@ -59,11 +59,21 @@ try{
   await page.locator('[data-action="wait"]').click();
   await page.locator('[data-actor="'+e.id+'"] .sprite[data-pose="ready"]:not(.choreo-pose)').waitFor();
   assert.equal(await img.getAttribute('data-pose'),'ready','attack revealed after planning');
-  const attackPose=page.locator('[data-actor="'+e.id+'"] .choreo-pose[data-pose="attack"]');
-  await page.locator('[data-action="wait"]').click();
-  await attackPose.waitFor({state:'attached'});
-  assert((await attackPose.evaluate(el=>el.decode().then(()=>el.naturalWidth)))>0,'actual attack pose decodes');
-  await attackPose.waitFor({state:'detached'});
+  // Capture synchronously inside the page: Playwright's next polling cycle can miss transient overlays.
+  const actual=await page.evaluate(async({id,key})=>{
+   const warnings=[],warn=console.warn;console.warn=(...args)=>{warnings.push(args.map(String).join(' '));warn(...args);};
+   try{
+    document.querySelector('[data-action="wait"]').click();
+    const overlay=document.querySelector('[data-actor="'+id+'"] .choreo-pose[data-pose="attack"]');
+    const saved=JSON.parse(localStorage.getItem(key));
+    const events=saved?.session?.run?.lastCombatEvents??[];
+    const loaded=overlay?await overlay.decode().then(()=>overlay.naturalWidth>0).catch(()=>false):false;
+    return {loaded,events:events.filter(x=>x.type==='technique_start'||x.type==='enemy_action'),warnings,message:document.querySelector('#message').textContent};
+   }finally{console.warn=warn;}
+  },{id:e.id,key:SAVE_KEY});
+  assert(actual.events.some(x=>x.type==='technique_start'&&x.id===e.id),'attack did not execute: '+JSON.stringify(actual));
+  assert(actual.loaded,'actual attack pose did not appear: '+JSON.stringify(actual));
+  await page.locator('.choreo-layer').waitFor({state:'detached'});
   assert.deepEqual(errors,[]);await page.close();
  }
  console.log('Enemy intent stance regression passed: planning, attack, attack sequences, movement, wait, and actual attack on desktop/mobile.');
