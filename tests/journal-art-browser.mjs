@@ -1,3 +1,4 @@
+import './inspection-browser.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -122,3 +123,4 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:844
  assert.deepEqual(errors,[]);console.log(JSON.stringify({viewport,journal:'pass',district:'pass'}));await page.close();
 }
 }finally{await browser.close();}
+

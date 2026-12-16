@@ -243,3 +243,14 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 .actor>.choreo-pose.refined-sprite{margin:0}
 .campaign-grid article .sprite.wuxia-sprite.refined-sprite{width:136px;height:85px;max-width:100%}
 @media(max-width:600px){.sprite.wuxia-sprite.refined-sprite{width:104px;height:65px}.actor>button[data-info]>.refined-sprite{margin-inline:calc((100% - 104px)/2)}}
+
+
+/* Crop only the transparent/outer parts of edge sprites rather than changing height or grid geometry. */
+.field{--refined-width:137.6px;--edge-allowance:24px;overflow-x:clip}
+.field .cell:is(:last-child,:not(.cell~.cell)) .actor>button[data-info]>.refined-sprite{width:min(var(--refined-width),calc(100% + var(--edge-allowance)));margin-inline:calc((100% - min(var(--refined-width),calc(100% + var(--edge-allowance))))/2);object-fit:cover}
+.field .cell:is(:last-child,:not(.cell~.cell)) .actor>button[data-info]>.choreo-pose.refined-sprite{margin-inline:0}
+.field .cell:last-child .qedit{left:auto;right:100%}
+@media(max-width:600px){.field{--refined-width:104px;--edge-allowance:4px}}
+button[aria-disabled="true"]:not(.tile){opacity:.45;cursor:not-allowed}
+#detail{white-space:pre-line}
+@media(any-pointer:coarse){#game :is([data-preview],[data-action],[data-campaign],[data-remove],[data-reorder]){-webkit-touch-callout:none;user-select:none;touch-action:pan-y}}
