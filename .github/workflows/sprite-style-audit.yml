@@ -6,7 +6,7 @@ on:
       - '.github/workflows/sprite-style-audit.yml'
 jobs:
   gallery:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -14,7 +14,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save playwright
-      - run: npx playwright install --with-deps chromium
       - run: python -m pip install pillow numpy
       - name: Measure and preview selective colour correction
         run: |
@@ -65,6 +64,7 @@ jobs:
           sheet.save('sprite-audit/colour-comparison.png')
           Path('sprite-audit/colour-metrics.json').write_text(json.dumps(dict(hero_reference=target.tolist(),groups=report),indent=2))
           PY
+      - run: npx playwright install --with-deps chromium
       - name: Render original game sprites without altering them
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/sprites-http.log 2>&1 &
