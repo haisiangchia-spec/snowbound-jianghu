@@ -247,9 +247,9 @@ body[data-screen="story"] .chapter-title,body[data-screen="home"] .chapter-title
 
 /* Crop only the transparent/outer parts of edge sprites rather than changing height or grid geometry. */
 .field{--refined-width:137.6px;--edge-allowance:24px;overflow-x:clip}
-.field .cell:is(:last-child,:not(.cell~.cell)) .actor>button[data-info]>.refined-sprite{width:min(var(--refined-width),calc(100% + var(--edge-allowance)));margin-inline:calc((100% - min(var(--refined-width),calc(100% + var(--edge-allowance))))/2);object-fit:cover}
-.field .cell:is(:last-child,:not(.cell~.cell)) .actor>button[data-info]>.choreo-pose.refined-sprite{margin-inline:0}
-.field .cell:last-child .qedit{left:auto;right:100%}
+.field .cell:is(:not(:has(~ .cell)),:not(.cell~.cell)) .actor>button[data-info]>.refined-sprite{width:min(var(--refined-width),calc(100% + var(--edge-allowance)));margin-inline:calc((100% - min(var(--refined-width),calc(100% + var(--edge-allowance))))/2);object-fit:cover}
+.field .cell:is(:not(:has(~ .cell)),:not(.cell~.cell)) .actor>button[data-info]>.choreo-pose.refined-sprite{margin-inline:0}
+.field .cell:not(:has(~ .cell)) .qedit{left:auto;right:100%}
 @media(max-width:600px){.field{--refined-width:104px;--edge-allowance:4px}}
 button[aria-disabled="true"]:not(.tile){opacity:.45;cursor:not-allowed}
 #detail{white-space:pre-line}
