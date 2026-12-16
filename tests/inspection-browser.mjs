@@ -40,6 +40,33 @@ async function press(page,loc){
  await page.locator('#touch-inspect button').click();return tip;
 }
 try{
+ // Enemy stance follows the current telegraph, not the fact that an action is planned.
+ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+  const attack={type:'attack',target:'front_1',mechanic:'damage',ability:'sword',damage:1};
+  for(const [intent,expected] of [[{type:'prepare',next:attack},'idle'],[attack,'ready'],[{type:'sequence',actions:[attack,attack]},'ready'],[{type:'move',direction:-1},'idle'],[{type:'wait'},'idle']]){
+   const session=fixture('wanderer'),e=session.run.battle.actors[1];e.intent=intent;e.kind='ashigaru';e.facing=-1;
+   const {page,errors}=await open(session,viewport,viewport.width===390);
+   const img=page.locator('[data-actor="'+e.id+'"] .sprite:not(.choreo-pose)');
+   assert.equal(await img.getAttribute('data-pose'),expected,JSON.stringify(intent));
+   assert((await img.evaluate(el=>el.decode().then(()=>el.naturalWidth)))>0);
+   assert.equal(await page.locator('[data-actor="'+e.id+'"]').getAttribute('data-preparing'),expected==='ready'?'enemy':'none');
+   assert.deepEqual(errors,[]);await page.close();
+  }
+  const session=fixture('wanderer'),e=session.run.battle.actors[1];e.kind='ashigaru';e.ai=true;e.facing=-1;e.intent={type:'prepare',next:attack};delete e.pending;
+  const {page,errors}=await open(session,viewport,viewport.width===390);
+  const img=page.locator('[data-actor="'+e.id+'"] .sprite:not(.choreo-pose)');
+  assert.equal(await img.getAttribute('data-pose'),'idle','planning');
+  await page.locator('[data-action="wait"]').click();
+  await page.locator('[data-actor="'+e.id+'"] .sprite[data-pose="ready"]:not(.choreo-pose)').waitFor();
+  assert.equal(await img.getAttribute('data-pose'),'ready','attack revealed after planning');
+  const attackPose=page.locator('[data-actor="'+e.id+'"] .choreo-pose[data-pose="attack"]');
+  await page.locator('[data-action="wait"]').click();
+  await attackPose.waitFor({state:'attached'});
+  assert((await attackPose.evaluate(el=>el.decode().then(()=>el.naturalWidth)))>0,'actual attack pose decodes');
+  await attackPose.waitFor({state:'detached'});
+  assert.deepEqual(errors,[]);await page.close();
+ }
+ console.log('Enemy intent stance regression passed: planning, attack, attack sequences, movement, wait, and actual attack on desktop/mobile.');
  for(const hero of Object.keys(heroes)){
   const {page,errors}=await open(fixture(hero),{width:390,height:844},true);
   for(const d of [-1,1]){
