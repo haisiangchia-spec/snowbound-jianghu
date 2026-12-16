@@ -64,7 +64,14 @@ try{
    const warnings=[],warn=console.warn;console.warn=(...args)=>{warnings.push(args.map(String).join(' '));warn(...args);};
    try{
     document.querySelector('[data-action="wait"]').click();
-    const overlay=document.querySelector('[data-actor="'+id+'"] .choreo-pose[data-pose="attack"]');
+    // Combat choreography may be installed on the next microtask/render turn.
+    // Observe the transient pose without relying on a single synchronous DOM sample.
+    let overlay=null;
+    for(let attempt=0;attempt<30;attempt++){
+      overlay=document.querySelector('[data-actor="'+id+'"] .choreo-pose[data-pose="attack"]');
+      if(overlay)break;
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }
     const saved=JSON.parse(localStorage.getItem(key));
     const events=saved?.session?.run?.lastCombatEvents??[];
     const loaded=overlay?await overlay.decode().then(()=>overlay.naturalWidth>0).catch(()=>false):false;
