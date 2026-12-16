@@ -1,0 +1,57 @@
+name: Sprite style audit gallery
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sprite-style-audit.yml'
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Render original game sprites without altering them
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/sprites-http.log 2>&1 &
+          mkdir -p sprite-audit
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:1400,height:950},deviceScaleFactor:2});
+          await page.goto('http://127.0.0.1:8000/');
+          await page.evaluate(async()=>{
+            const {narrativeSpriteSource}=await import('/ui/narrative-art.mjs');
+            const {refinedHeroSource}=await import('/ui/refined-art.mjs');
+            const heroes=['wanderer','ronin','jujitsuka','shadow','chain_master'];
+            const keys=['sabre-officer','spear-vanguard','twin-blade-guard','northern-archer','shield-guard','rope-adept','shadow-agent','lightness-adept','chu-swordsman','imperial-guard','river-retainer','long-blade-master','mirror-adept','spear-master','sword-qi-marksman','mountain-stance','binding-adept','wudi-veteran','wandering-swordmaster','axe-warrior','elder-daoist','vessel-scholar','cao-changqing','chen-zhibao','han-diaosi','shu-xiu','tuoba-bodhisattva','wang-xianzhi','wu-liuding','xuanyuan-qingfeng','xuansu-host','xuansu-remnant','dapan-remnant'];
+            const rows=[...heroes.map(k=>({label:'HERO '+k,src:refinedHeroSource(k)})),...keys.map(k=>({label:k,src:'/ui/assets/refined/'+k+'-idle.png'}))];
+            for(const [label,hero,day,kind,boss] of [['BEILIANG MARTIAL ADEPT','wanderer',1,'iwao',true],['BEILIANG SABRE GUARD','wanderer',1,'ashigaru',false],['FU JIANG CONSTRUCT','wanderer',3,'iwao',true],['GU SORCERER','ronin',7,'iwao',true],['CELESTIAL KEEPER','chain_master',1,'iwao',true]]){
+              rows.push({label,src:narrativeSpriteSource({hero,day},{id:'audit',kind,side:'enemy',boss})});
+            }
+            document.body.innerHTML='';
+            document.body.style='margin:0;padding:22px;background:#f6f5f0;color:#242424;font:15px Arial';
+            const title=document.createElement('h1');title.textContent='Original combat sprite style audit — idle pose';document.body.append(title);
+            const grid=document.createElement('div');grid.style='display:grid;grid-template-columns:repeat(7,1fr);gap:12px';document.body.append(grid);
+            for(const row of rows){
+              const card=document.createElement('div');card.style='border:1px solid #aaa;background:white;padding:8px;text-align:center;min-height:165px';
+              const img=document.createElement('img');img.src=row.src;img.style='width:100%;height:125px;object-fit:contain;image-rendering:auto';
+              const label=document.createElement('div');label.textContent=row.label;label.style='font-size:12px;overflow-wrap:anywhere';
+              img.onerror=()=>{label.textContent+=' (MISSING FILE)';card.style.background='#ffe4e4'};
+              card.append(img,label);grid.append(card);
+            }
+            await Promise.all([...grid.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
+          });
+          await page.screenshot({path:'sprite-audit/all-idle-sprites.png',fullPage:true});
+          await browser.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sprite-style-audit
+          path: sprite-audit/
+          retention-days: 30
