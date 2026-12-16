@@ -78,11 +78,20 @@ jobs:
             const {narrativeSpriteSource}=await import('/ui/narrative-art.mjs');
             const {refinedHeroSource}=await import('/ui/refined-art.mjs');
             const heroes=['wanderer','ronin','jujitsuka','shadow','chain_master'];
-            const keys=['sabre-officer','spear-vanguard','twin-blade-guard','northern-archer','shield-guard','rope-adept','shadow-agent','lightness-adept','chu-swordsman','imperial-guard','river-retainer','long-blade-master','mirror-adept','spear-master','sword-qi-marksman','mountain-stance','binding-adept','wudi-veteran','wandering-swordmaster','axe-warrior','elder-daoist','vessel-scholar','cao-changqing','chen-zhibao','han-diaosi','shu-xiu','tuoba-bodhisattva','wang-xianzhi','wu-liuding','xuanyuan-qingfeng','xuansu-host','xuansu-remnant','dapan-remnant'];
+            const keys=['martial-adept','fu-jiang-earth','fu-jiang-gold','fu-jiang-wood','fu-jiang-fire','fu-jiang-water','gu-sorcerer','celestial-keeper','sabre-officer','spear-vanguard','twin-blade-guard','northern-archer','shield-guard','rope-adept','shadow-agent','lightness-adept','chu-swordsman','imperial-guard','river-retainer','long-blade-master','mirror-adept','spear-master','sword-qi-marksman','mountain-stance','binding-adept','wudi-veteran','wandering-swordmaster','axe-warrior','elder-daoist','vessel-scholar','cao-changqing','chen-zhibao','han-diaosi','shu-xiu','tuoba-bodhisattva','wang-xianzhi','wu-liuding','xuanyuan-qingfeng','xuansu-host','xuansu-remnant','dapan-remnant'];
             const rows=[...heroes.map(k=>({label:'HERO '+k,src:refinedHeroSource(k)})),...keys.map(k=>({label:k,src:'/ui/assets/refined/'+k+'-idle.png'}))];
             for(const [label,hero,day,kind,boss] of [['BEILIANG MARTIAL ADEPT','wanderer',1,'iwao',true],['BEILIANG SABRE GUARD','wanderer',1,'ashigaru',false],['FU JIANG CONSTRUCT','wanderer',3,'iwao',true],['GU SORCERER','ronin',7,'iwao',true],['CELESTIAL KEEPER','chain_master',1,'iwao',true]]){
               rows.push({label,src:narrativeSpriteSource({hero,day},{id:'audit',kind,side:'enemy',boss})});
             }
+            const fallback=[];
+            const kinds=['ashigaru','twin_tachi','spike_charger','yari_master','yumi_sniper','guardian','ashigaru_archer','grappler','shinobi','shielder','warden','strider','kabukai','shadow_charger','daisuke','rei','iwao','baru','twins','statue','fumiko','kowa','sato','hideyoshi','nobunaga','ieyasu','shogun','corrupted_soul','summoner','shogun_summoner','blight_charger','corrupted_progeny'];
+            const {narrativeSpriteProfile}=await import('/ui/narrative-art.mjs');
+            for(const hero of heroes)for(let day=1;day<=7;day++)for(const kind of kinds){
+              const run={hero,day},a={id:'audit:0',kind,side:'enemy',boss:!kinds.slice(0,14).includes(kind)};
+              const src=narrativeSpriteSource(run,a);
+              if(src?.startsWith('data:image/svg+xml'))fallback.push({hero,day,kind,key:narrativeSpriteProfile(run,a)?.key});
+            }
+            window.auditFallback=fallback;
             document.body.innerHTML='';
             document.body.style='margin:0;padding:22px;background:#f6f5f0;color:#242424;font:15px Arial';
             const title=document.createElement('h1');title.textContent='Original combat sprite style audit — idle pose';document.body.append(title);
@@ -96,6 +105,8 @@ jobs:
             }
             await Promise.all([...grid.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
           });
+          const fs=await import('node:fs/promises');
+          await fs.writeFile('sprite-audit/fallback-mappings.json',JSON.stringify(await page.evaluate(()=>window.auditFallback),null,2));
           await page.screenshot({path:'sprite-audit/all-idle-sprites.png',fullPage:true});
           await browser.close();
           JS
