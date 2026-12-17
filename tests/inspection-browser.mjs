@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {beginRun,newProfile} from '../engine/profile.mjs';
 import {config} from '../ui/campaign-config.mjs';
@@ -23,6 +24,7 @@ for(const h of Object.keys(heroes)){
  p.specialRemaining=1;assert(movementTip(b,1).includes('Recovering'));
 }
 const browser=await chromium.launch({headless:true});
+await mkdir('test-results',{recursive:true});
 async function open(session,viewport,hasTouch){
  const page=await browser.newPage({viewport,hasTouch});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  const save=encodeSave({profile:session.profile,story:newStory(),session,elapsedMs:1000,history:[],freshVictory:false});
@@ -75,11 +77,25 @@ try{
     const saved=JSON.parse(localStorage.getItem(key));
     const events=saved?.session?.run?.lastCombatEvents??[];
     const loaded=overlay?await overlay.decode().then(()=>overlay.naturalWidth>0).catch(()=>false):false;
-    return {loaded,events:events.filter(x=>x.type==='technique_start'||x.type==='enemy_action'),warnings,message:document.querySelector('#message').textContent};
+    let visible=false,aligned=false,source=overlay?.src??null;
+    if(loaded){
+      const original=overlay.parentElement.querySelector('.sprite:not(.choreo-pose)');
+      for(let attempt=0;attempt<45&&overlay.isConnected;attempt++){
+        const a=overlay.getBoundingClientRect(),b=original.getBoundingClientRect();
+        if(Number(getComputedStyle(overlay).opacity)>.85&&Number(getComputedStyle(original).opacity)<.15){
+          visible=true;aligned=Math.abs(a.x-b.x)<2&&Math.abs(a.y-b.y)<2&&Math.abs(a.width-b.width)<2&&Math.abs(a.height-b.height)<2;break;
+        }
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+      }
+    }
+    return {loaded,visible,aligned,source,events,warnings,message:document.querySelector('#message').textContent};
    }finally{console.warn=warn;}
   },{id:e.id,key:SAVE_KEY});
   assert(actual.events.some(x=>x.type==='technique_start'&&x.id===e.id),'attack did not execute: '+JSON.stringify(actual));
-  assert(actual.loaded,'actual attack pose did not appear: '+JSON.stringify(actual));
+  assert(actual.loaded&&actual.visible,'actual attack pose was not visibly rendered: '+JSON.stringify(actual));
+  assert(actual.source?.endsWith('/sabre-officer-attack.png'),'incorrect attack artwork: '+JSON.stringify(actual));
+  assert(actual.aligned,'attack pose shifted from sprite bounds: '+JSON.stringify(actual));
+  await page.screenshot({path:'test-results/enemy-attack-'+viewport.width+'.png'});
   await page.locator('.choreo-layer').waitFor({state:'detached'});
   assert.deepEqual(errors,[]);await page.close();
  }
