@@ -56,8 +56,10 @@ for(const hero of order)for(let day=1;day<=7;day++)for(const path of paths('Bamb
  }
 }
 const result={checks,reachableProfiles:profiles.size,refinedProfiles:profiles.size-remaining.size,proceduralProfiles:remaining.size,refinedAssets:used.size,refinedYieldProfiles:yielded.size,props:[...props],remaining:[...remaining.values()].map(x=>({...x,names:[...x.names],trials:[...x.trials]})),missingPoses:Object.fromEntries([...missingPoses].map(([k,v])=>[k,[...v]]))};
-assert(remaining.size<=37,'too many procedural character mappings: '+remaining.size);
-for(const pose of ['idle','front','ready','attack','air'])assert(narrativeSpriteSource({hero:'wanderer',day:7,region:'Crimson Shrine',boss:'corrupted_soul'},{id:'boss',kind:'corrupted_soul',boss:true,side:'enemy'},pose).endsWith('red-silk-seal-'+pose+'.png'),'Red Silk guardian pose missing: '+pose);
-for(const key of ['gu-seal','heavenly-immortal'])assert(narrativeSpriteSource({hero:key==='red-silk-seal'?'wanderer':key==='gu-seal'?'ronin':'chain_master',day:7,region:'Crimson Shrine',boss:'corrupted_soul'},{id:'boss',kind:'corrupted_soul',boss:true,side:'enemy'}),'guardian art is missing');
+assert(remaining.size<=35,'too many procedural character mappings: '+remaining.size);
+for(const [hero,key] of [['wanderer','red-silk-seal'],['ronin','gu-seal'],['shadow','dapan-remnant'],['jujitsuka','xuansu-remnant'],['chain_master','heavenly-immortal']])for(const pose of ['idle','front','ready','attack','air']){
+ const src=narrativeSpriteSource({hero,day:7,region:'Crimson Shrine',boss:'corrupted_soul'},{id:'boss',kind:'corrupted_soul',boss:true,side:'enemy'},pose);
+ assert(src.endsWith(key+'-'+pose+'.png')&&existsSync(new URL(src)),'Final guardian pose missing: '+key+' '+pose);
+}
 if(process.argv.includes('--summary'))console.log(JSON.stringify({...result,remaining:result.remaining.map(r=>r.key)}));
 else console.log(JSON.stringify(result,null,2));
