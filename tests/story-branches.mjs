@@ -130,6 +130,15 @@ assert.equal(narrativeSpriteProfile({hero:'shadow',day:7},bossArt).key,'qingfeng
 assert.equal(narrativeSpriteProfile({hero:'jujitsuka',day:7},bossArt).key,'xuansu-host');
 assert.equal(narrativeSpriteProfile({hero:'chain_master',day:7},bossArt).key,'wang');
 assert.notEqual(narrativeSpriteSource({hero:'wanderer',day:1},bossArt),narrativeSpriteSource({hero:'wanderer',day:7},bossArt));
+// Named artwork must never silently fall back to the procedural sprite.
+for(const [hero,day,key] of [['wanderer',2,'cao-changqing'],['ronin',7,'shu-xiu']]){
+ for(const pose of ['idle','front','ready','attack','air']){
+  assert(narrativeSpriteSource({hero,day},bossArt,pose).endsWith('/'+key+'-'+pose+'.png'));
+ }
+}
+for(const [hero,day,kind,key] of [['wanderer',3,'spike_charger','fu-jiang-gold'],['wanderer',3,'shadow_charger','fu-jiang-wood'],['ronin',7,'warden','gu-sorcerer'],['chain_master',1,'yumi_sniper','celestial-keeper'],['wanderer',1,'shielder','shield-guard']]){
+ assert(narrativeSpriteSource({hero,day},{kind,side:'enemy'},'idle').endsWith('/'+key+'-idle.png'));
+}
 let artChecks=0;
 // Refined PNGs and legacy SVGs are both supported; verify real files, not just URLs.
 const {readFileSync}=await import('node:fs');
