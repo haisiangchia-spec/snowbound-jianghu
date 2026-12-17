@@ -30,7 +30,7 @@ try{
    const result=await page.evaluate(async({targetId,enemyId,action})=>{
     await document.fonts.ready;
     const field=document.querySelector('.field'),game=document.querySelector('#game');
-    const actor=id=>[...field.querySelectorAll('[data-actor]')].find(a=>a.dataset.actor===id)?.querySelector('button[data-info]');
+    const actor=id=>[...field.querySelectorAll('[data-actor]')].find(a=>a.dataset.actor===id)?.querySelector(':scope > button[data-info]');
     const target=actor(targetId),original=target.querySelector('.sprite:not(.choreo-pose)');
     await original.decode();
     const front=new Image();front.src=original.src.replace(/-(idle|ready|attack|air)\.png$/,'-front.png');await front.decode();
