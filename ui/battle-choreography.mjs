@@ -92,12 +92,13 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
  const scale=Math.min(1,1500/Math.max(1,beats.reduce((n,b)=>n+(b.type==='technique'?310+b.moves.length*55:90),0)));
  const mark=(className,x,y,delay,duration,txt)=>{const el=document.createElement('span');el.className=className;el.style.left=x+'px';el.style.top=y+'px';el.textContent=txt??'';layer.append(el);return {el,delay,duration};};
  const animate=(el,frames,delay,duration)=>el.animate(frames,{delay,duration,fill:'both',easing:'linear'});
- function poseWindow(id,pose,at,duration,direction){
+ function poseWindow(id,pose,at,duration,direction,transition=null){
   const actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),src=poseSource(identities.get(id),pose)??options.enemyPose?.(actorData.get(id)??nextActors.get(id),pose);
   if(!sprite||!src||duration<35)return null;
-  const overlay=sprite.cloneNode(false);overlay.src=src;overlay.dataset.pose=pose;overlay.classList.add('choreo-pose');overlay.classList.toggle('left',(pose!=='front'||!identities.get(id))&&(direction??actorData.get(id)?.facing??1)<0);
+  const overlay=sprite.cloneNode(false);overlay.src=src;overlay.dataset.pose=pose;overlay.classList.add('choreo-pose');overlay.classList.toggle('left',!transition?.unmirrored&&(pose!=='front'||!identities.get(id))&&(direction??actorData.get(id)?.facing??1)<0);
+  if(transition?.kind)overlay.dataset.transition=transition.kind;
   overlay.style.width=sprite.offsetWidth+'px';overlay.style.height=sprite.offsetHeight+'px';overlay.style.left=sprite.offsetLeft+'px';overlay.style.top=sprite.offsetTop+'px';overlay.style.bottom='auto';overlay.style.translate='none';overlay.style.margin='0';actor.append(overlay);poseOverlays.push(overlay);
-  const frames=[{opacity:0,offset:0},{opacity:1,offset:.08},{opacity:1,offset:.92},{opacity:0,offset:1}];
+  const frames=transition?.frames??[{opacity:0,offset:0},{opacity:1,offset:.08},{opacity:1,offset:.92},{opacity:0,offset:1}];
   overlay.animate(frames,{delay:at,duration,fill:'none',easing:'linear'});
   sprite.animate(frames.map(f=>({...f,opacity:1-f.opacity})),{delay:at,duration,fill:'none',easing:'linear'});
   return overlay;
@@ -106,7 +107,25 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
  if(sharedDuration===null){onCue?.(light?'leap':b.kind==='displace'?'slide':'step',at);if(light)onCue?.('land',at+duration);}
  if(light){poseWindow(b.id,'air',at,duration,Math.sign(b.to-b.from));const sprite=actor.querySelector('.sprite'),r=actor.getBoundingClientRect();if(sprite)for(let i=0;i<2;i++){const {el}=mark('choreo-afterimage',center(b.from)+(center(b.to)-center(b.from))*i/3,r.top-rect.top-rise*(i? .75:.12),at,150*scale);el.style.width=r.width+'px';el.style.height=r.height+'px';const echo=sprite.cloneNode(true),air=poseSource(identities.get(b.id),'air')??options.enemyPose?.(actorData.get(b.id),'air');if(air&&echo.tagName==='IMG'){echo.src=air;echo.classList.toggle('left',b.to<b.from);}el.append(echo);animate(el,[{opacity:0},{opacity:.28},{opacity:0}],at+i*duration/3,Math.max(100,150*scale));}}
  return duration;}
- function turnMotion(b,at){const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),indicator=actor?.querySelector('.facing-indicator');if(!sprite)return 0;const duration=Math.max(85,120*scale);onCue?.('turn',at);const old=b.from<0?-1:1,next=b.to<0?-1:1;const animation=sprite.animate([{transform:'scaleX('+old+')'},{transform:'scaleX(0.08)',offset:.48},{transform:'scaleX(-0.08)',offset:.52},{transform:'scaleX('+next+')'}],{delay:at,duration,fill:'none',easing:'linear'});setTimeout(()=>{if(!actor.isConnected)return;sprite.classList.toggle('left',next<0);if(indicator){indicator.textContent=next<0?'◀':'▶';indicator.title=indicator.getAttribute('aria-label')==='Facing left'&&next<0?'Facing left':next<0?'Facing left':'Facing right';indicator.setAttribute('aria-label',indicator.title);}},Math.ceil(at+duration*.5));return duration;}
+ function turnMotion(b,at){
+  const actor=actors.get(b.id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),indicator=actor?.querySelector('.facing-indicator');
+  if(!sprite)return 0;
+  const duration=Math.max(85,140*scale),next=b.to<0?-1:1;
+  onCue?.('turn',at);
+  // A true front frame bridges the two profiles while the original sprite flips invisibly.
+  // Use opacity only: preserve stature, sprite slot, foot line and any per-character scale.
+  const front=poseWindow(b.id,'front',at,duration,0,{kind:'turn',unmirrored:true,frames:[
+   {opacity:0,offset:0},{opacity:0,offset:.12},{opacity:1,offset:.32},{opacity:1,offset:.68},{opacity:0,offset:.88},{opacity:0,offset:1}
+  ]});
+  // Switch orientation under the opaque front frame; never squash even if no pose exists.
+  setTimeout(()=>{if(!actor.isConnected)return;sprite.classList.toggle('left',next<0);},Math.ceil(at+duration*.5));
+  setTimeout(()=>{
+   if(!actor.isConnected||!indicator)return;
+   indicator.textContent=next<0?'◀':'▶';indicator.title=next<0?'Facing left':'Facing right';indicator.setAttribute('aria-label',indicator.title);
+  },Math.ceil(at+duration*(front ? .78 : .5)));
+  return duration;
+ }
+
  function exchangeMotion(pair,at,initiator,technique={}){
   const [a,b]=pair.moves;
   const lead=b.id===initiator?b:a,other=lead===a?b:a;

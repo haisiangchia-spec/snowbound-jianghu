@@ -16,6 +16,7 @@ jobs:
             sleep 1
           done
           node tests/audio-browser.mjs
+          node tests/turn-browser.mjs
           node tests/choreography-browser.mjs
           node tests/journal-art-browser.mjs
           node tests/lifecycle-browser.mjs

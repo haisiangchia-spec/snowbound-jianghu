@@ -8,7 +8,7 @@ import {buySkill} from '../engine/skills.mjs';
 import {battleBackdrop} from './battle-backdrop.mjs';
 import {musicProfile} from './music.mjs';
 import {createSoundscape,audioLevels,audioDefaults,ambienceProfile} from './soundscape.mjs';
-import {playChoreography} from './battle-choreography.mjs?v=enemy-pose-1';
+import {playChoreography} from './battle-choreography.mjs?v=front-turn-1';
 import {poseReady,poseSource} from './pose-art.mjs?v=refined-2';
 import {prologue,heroIntroduction,chapterStatus,decisionNote} from "./story-presentation.mjs";
 import {purchasePermanent,canPurchasePermanent,purchasePolicy,permanentPrice} from './economy-policy.mjs';
