@@ -1,4 +1,4 @@
-import {refinedEnemySource} from './refined-art.mjs';
+import {refinedEnemySource} from './refined-art.mjs?v=story-sprites-1';
 // Narrative SVG sprites: consistent 200x172 canvas, transparent background and shared foot line.
 // Original stylised game artwork, not likenesses of television actors.
 import {encounterFaction} from './narrative-enemies.mjs';
@@ -46,7 +46,7 @@ export function narrativeSpriteProfile(run,a){
  const robe=['military','construct'].includes(f.style)?'armour':'long';
  const elemental=f.style==='construct'&&a.kind==='twins'?(String(a.id).endsWith(':1')?'wood':'gold'):f.style==='construct'&&a.kind==='statue'?'earth':null;
  const colors=elemental==='wood'?['#52674f','#d1d5bc','#81966a']:elemental==='gold'?['#807049','#e0d3a8','#b7a05c']:elemental==='earth'?['#76614c','#cdbca3','#9f825c']:p;
- return {key:f.prefix+':'+a.kind+(elemental?':'+elemental:''),p:colors,head,weapon,robe,boss:!!a.boss,phase:a.phase===2?2:1};
+ return {key:a.kind==='shogun'&&a.boss?'trial-boss:'+run.hero+':'+run.day:f.prefix+':'+a.kind+(elemental?':'+elemental:''),p:colors,head,weapon,robe,boss:!!a.boss,phase:a.phase===2?2:1};
 }
 function draw(profile){
  const {p:[cloth,light,accent],head,weapon,robe,phase,floating}=profile;

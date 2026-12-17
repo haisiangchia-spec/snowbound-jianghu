@@ -1,6 +1,6 @@
 import {movementTip as describeMovement,innateTip,skillTip} from './inspection.mjs';
 import {primer,visibleProfiles,factions,journalLocations,journalChronicle} from './journal.mjs';
-import {narrativeSpriteSource,narrativeSpriteProfile} from './narrative-art.mjs?v=refined-2';
+import {narrativeSpriteSource,narrativeSpriteProfile} from './narrative-art.mjs?v=story-sprites-1';
 import {enemyTechnique} from './enemy-techniques.mjs';
 import {narrativeEnemy,encounterFaction} from './narrative-enemies.mjs';
 import {shopSkills} from '../engine/shop-data.mjs';
