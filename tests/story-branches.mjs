@@ -213,3 +213,6 @@ assert.equal(journalChronicle(newStory()).length,0);assert.equal(journalLocation
 assert.deepEqual(journalChronicle(interleaved).map(p=>p.hero),interleaved.records.map(p=>p.hero));
 for(const p of visibleProfiles(interleaved))for(const note of p.notes){const source=profiles.find(v=>v.id===p.id).notes.find(x=>x[2]===note);assert(clearedTrials(interleaved,source[0])>=source[1]);}
 console.log(JSON.stringify({journalProfiles:profiles.length,spoilerGate:'pass',chronicle:'pass'}));
+
+// Guard against unexpected procedural fallbacks on reachable campaign routes.
+await import("./sprite-coverage.mjs");
