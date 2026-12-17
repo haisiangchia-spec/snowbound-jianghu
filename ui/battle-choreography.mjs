@@ -68,7 +68,7 @@ function chinese(beat,hero,custom){if(beat.side==='enemy'&&custom?.zh)return cus
 export function playChoreography(field,before,events,after,onImpact,onCue,options={}){
  if(!field||!events?.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return 0;
  const beats=choreographyPlan(before,events,after);if(!beats.length)return 0;
- const cells=[...field.querySelectorAll('.cell')],rect=field.getBoundingClientRect(),box=cells.map(c=>c.getBoundingClientRect()),wrappers=new Map([...field.querySelectorAll('.actor[data-actor]')].map(a=>[a.dataset.actor,a])),actors=new Map([...wrappers].map(([id,a])=>[id,a.querySelector('button[data-info]')]));
+ const cells=[...field.querySelectorAll('.cell')],rect=field.getBoundingClientRect(),box=cells.map(c=>c.getBoundingClientRect()),wrappers=new Map([...field.querySelectorAll('.actor[data-actor]')].map(a=>[a.dataset.actor,a])),actors=new Map([...wrappers].map(([id,a])=>[id,a.querySelector(':scope > button[data-info]')]));
  if(!box.length)return 0;
  const center=x=>box[x]?box[x].left-rect.left+box[x].width/2:0;
  const baseline=new Map(before.map(a=>[a.id,a.position]));
@@ -78,7 +78,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
  const ground=box[0].bottom-rect.top-(field.querySelector('.floor')?.getBoundingClientRect().height??18)-35;
  const floorTop=p=>cells[p]?.querySelector('.floor')?.getBoundingClientRect().top-rect.top;
  const template=[...wrappers.values()].find(a=>!a.classList.contains('airborne')&&!a.classList.contains('hero'))??[...wrappers.values()].find(a=>!a.classList.contains('airborne'));
- const templateSprite=template?.querySelector('button[data-info] .sprite');
+ const templateSprite=template?.querySelector(':scope > button[data-info] > .sprite');
  const templateRect=templateSprite?.getBoundingClientRect();
  const templateFloor=template?.closest('.cell')?.querySelector('.floor')?.getBoundingClientRect().top;
  const footGap=templateRect&&Number.isFinite(templateFloor)?Math.max(0,templateFloor-templateRect.bottom):0;
@@ -96,7 +96,7 @@ export function playChoreography(field,before,events,after,onImpact,onCue,option
   const actor=actors.get(id),sprite=actor?.querySelector('.sprite:not(.choreo-pose)'),src=poseSource(identities.get(id),pose)??options.enemyPose?.(actorData.get(id)??nextActors.get(id),pose);
   if(!sprite||!src||duration<35)return null;
   const overlay=sprite.cloneNode(false);overlay.src=src;overlay.dataset.pose=pose;overlay.classList.add('choreo-pose');overlay.classList.toggle('left',(pose!=='front'||!identities.get(id))&&(direction??actorData.get(id)?.facing??1)<0);
-  overlay.style.width=sprite.offsetWidth+'px';overlay.style.height=sprite.offsetHeight+'px';overlay.style.left=sprite.offsetLeft+'px';overlay.style.top=sprite.offsetTop+'px';overlay.style.bottom='auto';overlay.style.translate='none';actor.append(overlay);poseOverlays.push(overlay);
+  overlay.style.width=sprite.offsetWidth+'px';overlay.style.height=sprite.offsetHeight+'px';overlay.style.left=sprite.offsetLeft+'px';overlay.style.top=sprite.offsetTop+'px';overlay.style.bottom='auto';overlay.style.translate='none';overlay.style.margin='0';actor.append(overlay);poseOverlays.push(overlay);
   const frames=[{opacity:0,offset:0},{opacity:1,offset:.08},{opacity:1,offset:.92},{opacity:0,offset:1}];
   overlay.animate(frames,{delay:at,duration,fill:'none',easing:'linear'});
   sprite.animate(frames.map(f=>({...f,opacity:1-f.opacity})),{delay:at,duration,fill:'none',easing:'linear'});
